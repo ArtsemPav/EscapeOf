@@ -1,6 +1,6 @@
-<!-- version: 4 -->
+<!-- version: 5 -->
 
-Система хоррор-событий состоит из двух компонентов: `**HorrorSystem**` — singleton-координатор, и `**HorrorEvent**` — один хоррор-момент с настраиваемым триггером и эффектом. Смотри также [@ id="/Pages/Private/Code Locks.md" label="Code Locks"] — там описана интеграция с кодовым замком.
+Система хоррор-событий состоит из двух компонентов: `**HorrorSystem**` — singleton-координатор, и `**HorrorEvent**` — один хоррор-момент с настраиваемым триггером и эффектом. Смотри также [@ id="/Pages/Private/Code Locks.md" label="Code Locks"] — там описана интеграция с кодовым замком, и [@ id="/Pages/Private/Duck Horror Event.md" label="Duck Horror Event"] — полный разбор ивента с уткой в туалете (пример OnManual-цепочки).
 
 ---
 
@@ -558,7 +558,7 @@ Env/2ndFloor/Corridor2stF/Horror
                  ├─ DuckSoundZone.SetLureActive(true) — приманка включается
                  └─ Сейв (доставка сохраняется)
 Игрок кликает ивентовую утку N раз (DuckHorrorInteractable, IInteractable)
-  └─ Ныряние: _diveDepth=0.4, _diveDuration=0.5, всплытие через _underwaterDuration=1.4
+  └─ Ныряние: _diveDepth=0.13, _diveSquash=0.55 (плющение при нырке), _diveDuration=0.5, всплытие через _underwaterDuration=1.4
   └─ После MaxDives (3) кликов — финальное погружение _finalUnderwaterDuration=2.5
        └─ HorrorSystem.Instance.Trigger("duck_horror")
             └─ HorrorEvent.Activate()
@@ -569,7 +569,8 @@ Env/2ndFloor/Corridor2stF/Horror
 ```
 
 - **DuckToiletTrigger** (`Assets/Scripts/Effects/DuckToiletTrigger.cs`, ISaveable `duck_toilet_trigger`) — на объекте `DuckTrigger`. Работает как `CanTriggerZone` (банка кота): `OnTriggerEnter` сверяет `attachedRigidbody` с драгбл-уткой, грейс-период `_startGracePeriod = 2` с после загрузки сцены. Ссылки на драгбл-утку и ивентовую утку резолвит в рантайме (`FindFirstObjectByType`) — триггер живёт в префабе комнаты `PRF_Bathroom2ndFloor` и не держит хрупких сериализованных ссылок на сцену.
-- **DuckHorrorInteractable** — новые поля секции **Delivery**: `_pantryDuck` (драгбл-утка, деактивируется при доставке), `_deliveryStartDepth = 0.45` (глубина старта всплытия), `_deliveryRippleStrength = 2.5`, `_deliverySplashVolume = 1`. Метод `DeliverFromToilet()` вызывает триггер. Из скрипта убрана подписка на `LightingSystem` — видимость управляется только доставкой.
+- **DuckHorrorInteractable** — новые поля секции **Delivery**: `_pantryDuck` (драгбл-утка, деактивируется при доставке), `_deliveryStartDepth = 0.11` (глубина старта всплытия), `_deliveryRippleStrength = 2.5`, `_deliverySplashVolume = 1`. Секция **Dive Settings**: `_diveDepth = 0.13`, `_diveSquash = 0.55` (плющение по вертикали при нырке — ось локальный Z из-за 90° поворота утки; расправляется синхронно со всплытием), наклон носа при нырке 12°. Метод `DeliverFromToilet()` вызывает триггер. Из скрипта убрана подписка на `LightingSystem` — видимость управляется только доставкой. В `Awake` Rigidbody замораживается **до** захвата `_surfaceLocalPos` — иначе физика успевает утопить утку и якорь запоминается утонувшим.
+- **Геометрия чаши:** водяной карман мелкий (~6.42–6.655, фарфор в центре 6.41, слив 6.31) — глубже 6.41 утку топить нельзя, иначе видна «сквозь дно унитаза». Полный разбор — на странице «Duck Horror Event».
 - **Сейв** (`duck_horror_interactable`): `diveCount`, `horrorTriggered`, `delivered`. При `horrorTriggered` — утка скрыта навсегда, GameObject деактивирован. При `delivered` без хоррора — утка сразу видима в туалете, драгбл-утка скрыта, приманка активна.
 - **Появление при доставке:** утка выставляется под воду (`_deliveryStartDepth` ниже поверхности, до включения рендереров) → рипплы на воде `_underwaterDuration` с → плеск + всплытие (`SurfaceRoutine`) с overshoot и затухающими бонсами → включается приманка, сейв.
 - **DuckSoundZone** — больше не `IPowerConsumer`. Приманка (луп `S_DuckInvite.aif`) **молчит, пока игрок несёт драгбл-утку**, и включается только после всплытия ивентовой утки (`SetLureActive(true)`): если игрок принёс утку и ушёл, не докликав — туалет зовёт его обратно.

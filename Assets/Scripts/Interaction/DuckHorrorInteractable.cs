@@ -34,6 +34,12 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
     [Tooltip("Duration of the dive-down animation in seconds.")]
     [SerializeField] private float _diveDuration = 0.5f;
 
+    [Tooltip("Vertical squash factor during a dive (1 = no squash). The duck's height axis " +
+             "is its local Z because of the 90° base rotation, so squashing Z flattens it " +
+             "world-vertically and lets it disappear under a shallow water line without " +
+             "sinking deep enough to clip the bowl porcelain.")]
+    [SerializeField, Range(0.2f, 1f)] private float _diveSquash = 0.55f;
+
     [Tooltip("Time the duck stays underwater between dives.")]
     [SerializeField] private float _underwaterDuration = 1.4f;
 
@@ -95,6 +101,8 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
     private Collider _collider;
     private Vector3 _surfaceLocalPos;
     private Quaternion _baseLocalRot;
+    private Vector3 _baseLocalScale;
+    private float _currentSquash = 1f;
     private int _diveCount;
     private bool _isBusy;
     private bool _horrorTriggered;
@@ -160,10 +168,16 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
         _body = GetComponent<Rigidbody>();
         _renderers = GetComponentsInChildren<Renderer>();
         _collider = GetComponent<Collider>();
-        _surfaceLocalPos = transform.localPosition;
-        _baseLocalRot = transform.localRotation;
+        // Freeze the body BEFORE reading the surface pose: this duck starts hidden
+        // with a live non-kinematic Rigidbody (gravity on in the serialized setup).
+        // If physics ticks between scene load and Awake, gravity sinks the duck and
+        // the sunk pose would be captured as the surface anchor here — the duck then
+        // surfaces from inside the bowl instead of at the water line.
         _body.isKinematic = true;
         _body.useGravity = false;
+        _surfaceLocalPos = transform.localPosition;
+        _baseLocalRot = transform.localRotation;
+        _baseLocalScale = transform.localScale;
         SetVisible(false);
         FindLiquidRenderer();
         FindSoundZone();
@@ -306,11 +320,17 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
         bool isFinalDive = _diveCount >= MaxDives;
 
         // Dive down with a slight nose-down tilt offset from base rotation.
+        // 12° (not steeper): the bowl's water pocket is only ~0.24m deep — a steeper
+        // tilt would push the nose tip through the drain porcelain at the bottom.
+        // The duck squashes vertically at the same time so its back drops below
+        // the shallow water line instead of poking out of it.
         yield return AnimateLocalY(
             _surfaceLocalPos.y,
             _surfaceLocalPos.y - _diveDepth,
             _diveDuration,
-            25f);
+            12f,
+            1f,
+            _diveSquash);
 
         if (isFinalDive)
         {
@@ -338,7 +358,8 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
         // Splash ripple when duck surfaces.
         TriggerRipple(_surfaceRippleStrength);
 
-        // Surface with buoyant pop.
+        // Surface with buoyant pop, un-squashing on the way up (handled inside
+        // SurfaceRoutine phase 1). No trailing scale snap.
         yield return SurfaceRoutine(_diveDepth);
         _isBusy = false;
     }
@@ -359,18 +380,20 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
     /// <summary>
     /// Simulates a hollow rubber duck full of air: fast buoyant rise from
     /// <paramref name="startDepth"/> below the surface, momentum overshoot
-    /// above the surface, then damped bounces as it settles.
+    /// above the surface, then damped bounces as it settles. The squash blends
+    /// back to full volume during the rise so the duck never pops from flat to round.
     /// All rotations are applied as offsets on top of the base local rotation.
     /// </summary>
     private IEnumerator SurfaceRoutine(float startDepth)
     {
         float startY = _surfaceLocalPos.y - startDepth;
         float peakY = _surfaceLocalPos.y + _surfaceOvershoot;
+        float startSquash = _currentSquash;
 
         float phase1Dur = Mathf.Max(_surfaceDuration * 0.25f, 0.01f);
         float phase2Dur = Mathf.Max(_surfaceDuration * 0.75f, 0.01f);
 
-        // Phase 1 — fast buoyant rise to peak.
+        // Phase 1 — fast buoyant rise to peak, un-squashing on the way up.
         float t = 0f;
         while (t < phase1Dur)
         {
@@ -378,6 +401,7 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
             float p = Mathf.Clamp01(t / phase1Dur);
             float y = startY + (1f - Mathf.Pow(1f - p, 2f)) * (peakY - startY);
             SetLocalY(y);
+            SetSquash(Mathf.Lerp(startSquash, 1f, p));
             SetTiltOffset(-12f * (1f - p));
             yield return null;
         }
@@ -398,10 +422,12 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
 
         SetLocalY(_surfaceLocalPos.y);
         SetTiltOffset(0f);
+        SetSquash(1f);
     }
 
-    /// <summary>Animates local Y from fromY to toY while tilting nose by tiltDeg degrees.</summary>
-    private IEnumerator AnimateLocalY(float fromY, float toY, float duration, float tiltDeg)
+    /// <summary>Animates local Y from fromY to toY while tilting nose by tiltDeg degrees
+    /// and squashing the vertical axis from startSquash down to endSquash.</summary>
+    private IEnumerator AnimateLocalY(float fromY, float toY, float duration, float tiltDeg, float startSquash, float endSquash)
     {
         float dur = Mathf.Max(duration, 0.01f);
         float t = 0f;
@@ -411,6 +437,7 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
             float p = Mathf.Clamp01(t / dur);
             SetLocalY(Mathf.Lerp(fromY, toY, p));
             SetTiltOffset(Mathf.Lerp(0f, tiltDeg, p));
+            SetSquash(Mathf.Lerp(startSquash, endSquash, p));
             yield return null;
         }
     }
@@ -424,6 +451,20 @@ public class DuckHorrorInteractable : MonoBehaviour, IInteractable, ISaveable
         transform.localPosition = pos;
     }
 
+    /// <summary>Applies the dive squash: scales the world-vertical axis (local Z, because
+    /// of the 90° base rotation) down by <paramref name="squash"/> while the other two
+    /// axes puff up slightly to keep the silhouette volume. Guards against NaN.</summary>
+    private void SetSquash(float squash)
+    {
+        if (float.IsNaN(squash)) return;
+        squash = Mathf.Clamp(squash, 0.2f, 1f);
+        _currentSquash = squash;
+        float puff = Mathf.Sqrt(1f / Mathf.Max(squash, 0.01f));
+        transform.localScale = new Vector3(
+            _baseLocalScale.x * puff,
+            _baseLocalScale.y * puff,
+            _baseLocalScale.z * squash);
+    }
     /// <summary>Applies a nose tilt offset (X rotation in degrees) on top of the base local rotation.</summary>
     private void SetTiltOffset(float tiltDeg)
     {
