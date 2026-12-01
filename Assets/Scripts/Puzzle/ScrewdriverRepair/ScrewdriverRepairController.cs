@@ -74,6 +74,11 @@ public class ScrewdriverRepairController : MonoBehaviour,
     [SerializeField, Range(0f, 1f)] private float _repairLoopVolume = 0.8f;
     [SerializeField, Range(0f, 1f)] private float _repairCompleteVolume = 1f;
 
+    [SerializeField, Tooltip("Звук каждого успешного попадания в сектор.")]
+    private AudioClip _hitClip;
+
+    [SerializeField, Range(0f, 1f)] private float _hitVolume = 1f;
+
     [Header("Audio (3D loop)")]
     [Tooltip("Внутри этого расстояния громкость лупа полная.")]
     [SerializeField, Min(0.1f)] private float _loopMinDistance = 1f;
@@ -478,7 +483,7 @@ public class ScrewdriverRepairController : MonoBehaviour,
     /// <summary>Вызывается при попадании в сектор мини-игры.</summary>
     private void HandleMinigameHit()
     {
-        AudioManager.Instance?.PlaySFX(_repairStartClip, _repairStartVolume * 0.5f);
+        AudioManager.Instance?.PlaySFX(_hitClip, _hitVolume);
     }
 
     /// <summary>Вызывается при промахе в мини-игре.</summary>
