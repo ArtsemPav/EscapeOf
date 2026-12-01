@@ -170,6 +170,14 @@ public class WakeUpIntroController : MonoBehaviour
     private Vector3 _pinnedCameraPos;
     private Coroutine _pinRoutine;
 
+    [Header("Lightning (door turn moment)")]
+    [Tooltip("One-shot window lightning flash + thunder. Optional.")]
+    [SerializeField] private LightningFlash _lightningFlash;
+
+    [Tooltip("Progress (0..1) of the FIRST lying head turn (lamp → door) at which the lightning strikes: " +
+             "the room flashes into view while the head is still swinging toward the door.")]
+    [SerializeField, Range(0.05f, 0.9f)] private float _lightningAtTurnProgress = 0.45f;
+
     /// <summary>Standing eye height above the capsule root — matches the FPS rig camera offset.</summary>
     private float StandingEyeHeight => _fps.StandingHeight - _cameraBelowEyeOffset;
 
@@ -237,6 +245,16 @@ public class WakeUpIntroController : MonoBehaviour
     private void SetScareMaid(bool active)
     {
         if (_scareMaid != null) _scareMaid.SetActive(active);
+    }
+
+    /// <summary>
+    /// Fires the one-shot window lightning while the view rests on the sharp
+    /// lamp, just before the turn to the door. The flash plays exactly once
+    /// per session (LightningFlash self-guards); ESC-skip never re-triggers it.
+    /// </summary>
+    private void TriggerLightning()
+    {
+        if (_lightningFlash != null) _lightningFlash.Flash();
     }
 
     /// <summary>
@@ -630,12 +648,23 @@ public class WakeUpIntroController : MonoBehaviour
         float defocusFrom = _introVolume != null ? _introVolume.weight : 0f;
 
         float t = 0f;
+        bool lightningFired = false;
         while (t < turnDuration)
         {
             if (_skipRequested) yield break;
             t += Time.unscaledDeltaTime;
             float p = Mathf.Clamp01(t / turnDuration);
             camera.rotation = Quaternion.Slerp(fromRot, toRot, DrowsyEase(p));
+
+            // LIGHTNING: mid-turn toward the door — the room flashes into
+            // view while the head is still swinging toward it, THEN the
+            // gaze arrives. The strike threshold applies only to the FIRST
+            // beat (the door); LightningFlash itself plays exactly once.
+            if (!lightningFired && p >= _lightningAtTurnProgress)
+            {
+                lightningFired = true;
+                TriggerLightning();
+            }
 
             // The defocus finishes ramping at defocusRampEnd of the turn:
             // a SHORTER ramp front-loads the blur — the target is fully
