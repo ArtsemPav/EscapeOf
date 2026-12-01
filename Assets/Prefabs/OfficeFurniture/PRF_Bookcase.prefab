@@ -11,9 +11,10 @@ GameObject:
   - component: {fileID: 1530492929729523480}
   - component: {fileID: 9166715682484073316}
   - component: {fileID: 3491482378275595127}
-  - component: {fileID: 7628344351982580543}
+  - component: {fileID: 3501373123114226702}
+  - component: {fileID: 4083653795203922589}
   m_Layer: 0
-  m_Name: bookcase
+  m_Name: PRF_Bookcase
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -91,8 +92,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &7628344351982580543
-MeshCollider:
+--- !u!114 &3501373123114226702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1763621864602712870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 065c506c91cc5f14c84108c3ddc8484d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoStandSurface
+--- !u!65 &4083653795203922589
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -109,7 +122,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8712500015556287016, guid: 76587c260f8eab04cba929d6b1e780e8, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 0.022172889, y: 0.033375345, z: 0.0067782807}
+  m_Center: {x: 0.00007421478, y: -0.00390735, z: -0.0005130165}

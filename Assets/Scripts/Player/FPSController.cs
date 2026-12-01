@@ -22,6 +22,16 @@ public class FPSController : MonoBehaviour, ISaveable
              "micro-leave-ground events (stairs, slopes, small bumps) and the " +
              "isGrounded flicker while sliding along walls.")]
     [SerializeField] private float minAirTimeForLanding = 0.15f;
+    [Tooltip("Max surface slope (degrees from horizontal) the player can jump from. " +
+             "Blocks jumping while standing on or pressed against angled props " +
+             "(leaning wardrobes, tilted panels), which CharacterController still reports as grounded.")]
+    [SerializeField] private float maxJumpableSlopeAngle = 45f;
+
+    [Header("Slope Slide (NoStandSurface)")]
+    [Tooltip("Acceleration pulling the player down a NoStandSurface slope, m/s^2.")]
+    [SerializeField] private float slideAcceleration = 18f;
+    [Tooltip("Max speed while sliding off a NoStandSurface, m/s.")]
+    [SerializeField] private float maxSlideSpeed = 6f;
 
     [Header("Crouching")]
     [SerializeField] private float standingHeight = 2f;
@@ -94,6 +104,12 @@ public class FPSController : MonoBehaviour, ISaveable
 
     // Active drag states — used to scale camera sensitivity while interacting
     private bool _isPhysicsGrabbing;
+
+    // NoStandSurface slide: the player cannot stand on marked slopes — they are
+    // force-ungrounded and pulled down the surface toward the floor.
+    private bool _isSliding;
+    private Vector3 _slideVelocity;
+    private Vector3 _noStandNormal = Vector3.up;
 
     // Camera look
     private float _targetPitch;
@@ -285,7 +301,12 @@ public class FPSController : MonoBehaviour, ISaveable
 
     private void Update()
     {
-        _isGrounded = _characterController.isGrounded;
+        // NoStandSurface override: a marked slope (leaning wardrobe etc.) is never
+        // a floor. Force-unground BEFORE any grounded-dependent logic runs, so the
+        // jump, landing and crouch logic all treat it as thin air.
+        _isSliding = ProbeNoStandSurface(out _noStandNormal);
+        _isGrounded = _characterController.isGrounded && !_isSliding;
+
         if (!_inElevator)
         {
             HandleGravity();
@@ -381,6 +402,33 @@ public class FPSController : MonoBehaviour, ISaveable
 
         Vector3 finalMove = _horizontalVelocity;
         finalMove.y = _inElevator ? 0f : _verticalVelocity;
+
+        if (_isSliding)
+        {
+            // Stay pressed to the surface without accumulating fall speed —
+            // the slide carries the player down, gravity would just pile up.
+            _verticalVelocity = initialFallVelocity;
+
+            // Steepest-descent direction on the marked slope: world-down
+            // projected onto the surface plane of the probed normal.
+            Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down, _noStandNormal).normalized;
+            _slideVelocity += downhill * (slideAcceleration * Time.deltaTime);
+            if (_slideVelocity.magnitude > maxSlideSpeed)
+                _slideVelocity = _slideVelocity.normalized * maxSlideSpeed;
+
+            // Added AFTER finalMove.y is set above so the downhill Y component
+            // survives: the player is carried down the slope to its bottom
+            // edge and then falls the rest of the way to the floor.
+            finalMove += _slideVelocity;
+        }
+        else if (_slideVelocity.sqrMagnitude > 0f)
+        {
+            // Off the marked surface — bleed the slide speed quickly so the
+            // player keeps a bit of momentum leaving the slope, then stops.
+            finalMove += _slideVelocity;
+            _slideVelocity = Vector3.MoveTowards(
+                _slideVelocity, Vector3.zero, slideAcceleration * Time.deltaTime);
+        }
 
         var collisions = _characterController.Move(finalMove * Time.deltaTime);
         if ((collisions & CollisionFlags.Above) != 0)
@@ -588,12 +636,61 @@ public class FPSController : MonoBehaviour, ISaveable
         _verticalVelocity += gravity * Time.deltaTime;
     }
 
-    private void OnJump() {
-        if (_isGrounded && !_isJumping)
+    private void OnJump()
+    {
+        if (_isGrounded && !_isJumping && IsOnJumpableSurface())
         {
             _verticalVelocity = jumpForce;
             _isJumping = true;
         }
+    }
+
+    /// <summary>
+    /// True when the surface under the capsule is flat enough to jump from.
+    /// CharacterController reports isGrounded = true on any slope within
+    /// slopeLimit (including angled furniture), which allowed chaining jumps
+    /// to climb tilted props. A downward cast checks the real ground normal.
+    /// </summary>
+    private bool IsOnJumpableSurface()
+    {
+        float radius = _characterController.radius * 0.95f;
+        // Cast from the capsule mid-body so shallow ledges above the feet don't
+        // block the check; distance covers the lower half plus skin width.
+        Vector3 origin = transform.position + Vector3.up * (_characterController.height * 0.5f);
+        float castDistance = _characterController.height * 0.5f + _characterController.skinWidth + 0.05f;
+
+        // All solid layers: standing on flat interactable geometry (a chest lid,
+        // a drawer) is physically valid, so it must not block the jump.
+        if (Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit,
+                castDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return Vector3.Dot(hit.normal, Vector3.up) >= Mathf.Cos(maxJumpableSlopeAngle * Mathf.Deg2Rad);
+
+        return false;
+    }
+
+    /// <summary>
+    /// Probes straight down for a <see cref="NoStandSurface"/> marker collider.
+    /// While the probe hits one, the surface is not treated as a floor: the
+    /// player is force-ungrounded and slides off it down to the floor.
+    /// Returns true while standing over a marked surface; surfaceNormal is
+    /// valid only on true.
+    /// </summary>
+    private bool ProbeNoStandSurface(out Vector3 surfaceNormal)
+    {
+        const float noStandProbeDepth = 0.35f;
+        Vector3 origin = transform.position + Vector3.up * 0.1f;
+
+        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit,
+                0.1f + noStandProbeDepth, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore)
+            && hit.collider.GetComponentInParent<NoStandSurface>() != null)
+        {
+            surfaceNormal = hit.normal;
+            return true;
+        }
+
+        surfaceNormal = Vector3.up;
+        return false;
     }
 
     private void OnSprint(bool performed) => _isRunning = performed;
