@@ -23,6 +23,12 @@ public class PaintingInteraction : MonoBehaviour, IInteractable
     [Tooltip("Seconds of the straighten animation.")]
     [SerializeField] private float _straightenDuration = 0.4f;
 
+    [Header("Sound")]
+    [Tooltip("Clip played when the painting straightens.")]
+    [SerializeField] private AudioClip _straightenClip;
+    [Tooltip("Volume of the straighten sound.")]
+    [SerializeField] private float _straightenVolume = 1f;
+
     [Header("Hidden Object")]
     [Tooltip("Prefab spawned behind the picture on interaction (e.g. a pickable key).")]
     [SerializeField] private GameObject _hiddenObjectPrefab;
@@ -47,6 +53,9 @@ public class PaintingInteraction : MonoBehaviour, IInteractable
     {
         if (_straightened) return;
         _straightened = true;
+
+        if (_straightenClip != null)
+            AudioManager.Instance?.Play3DOneShot(_straightenClip, transform.position, _straightenVolume, 1f, 10f);
 
         if (_straightenRoutine != null) StopCoroutine(_straightenRoutine);
         _straightenRoutine = StartCoroutine(StraightenRoutine());
