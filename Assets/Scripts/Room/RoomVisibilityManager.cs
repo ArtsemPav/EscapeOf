@@ -201,6 +201,18 @@ public class RoomVisibilityManager : MonoBehaviour
     public string CurrentRoomName { get; private set; }
 
     /// <summary>
+    /// Returns the tracked player's world position, or Vector3.zero when the
+    /// player is unknown. Direct geometry access — independent of trigger
+    /// events and room name reporting.
+    /// </summary>
+    public Vector3 GetPlayerPosition()
+    {
+        if (_player == null)
+            _player = FindFirstObjectByType<FPSController>();
+        return _player != null ? _player.transform.position : Vector3.zero;
+    }
+
+    /// <summary>
     /// Rebuilds room visibility from the player's spawn/teleport position without relying
     /// on physics events. Unity fires OnTriggerEnter only on overlap CHANGES — a player
     /// restored directly inside a trigger volume generates no event, and Start()-order
