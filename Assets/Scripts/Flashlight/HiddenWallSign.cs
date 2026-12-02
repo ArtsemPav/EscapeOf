@@ -28,6 +28,9 @@ public class HiddenWallSign : MonoBehaviour
     [Tooltip("The flashlight mode that makes this sign visible.")]
     [SerializeField] private FlashlightMode visibleInMode = FlashlightMode.UV;
 
+    [Tooltip("Disable the flashlight-driven visibility entirely (e.g. the sign is revealed by a horn sound instead).")]
+    [SerializeField] private bool ignoreFlashlight = false;
+
     [Header("Beam Shape")]
     [Tooltip("How soft the cone boundary is (cosine space). 0 = hard cut, 0.12 = very soft.")]
     [SerializeField] [Range(0f, 0.12f)] private float edgeSoftness = 0.05f;
@@ -105,7 +108,7 @@ public class HiddenWallSign : MonoBehaviour
 
     private void TrySubscribe()
     {
-        if (_subscribed) return;
+        if (_subscribed || ignoreFlashlight) return;
 
         var controller = FlashlightController.Instance;
         if (controller == null) return;
@@ -127,7 +130,7 @@ public class HiddenWallSign : MonoBehaviour
         if (_renderer == null) return; // SetForcedVisible called before Awake
 
         var controller = FlashlightController.Instance;
-        bool byFlashlight = controller != null && controller.IsOn && controller.CurrentMode == visibleInMode;
+        bool byFlashlight = !ignoreFlashlight && controller != null && controller.IsOn && controller.CurrentMode == visibleInMode;
 
         _isVisible = _shaderFound && (byFlashlight || _forcedAmount > 0f);
         _renderer.enabled = _isVisible;
@@ -148,9 +151,8 @@ public class HiddenWallSign : MonoBehaviour
         // (the "partial footprints visible after returning with Normal lens" bug).
         {
             var controllerNow = FlashlightController.Instance;
-            bool shouldBeVisible = _shaderFound && (
-                (controllerNow != null && controllerNow.IsOn && controllerNow.CurrentMode == visibleInMode)
-                || _forcedAmount > 0f);
+            bool byFlashlightNow = !ignoreFlashlight && controllerNow != null && controllerNow.IsOn && controllerNow.CurrentMode == visibleInMode;
+            bool shouldBeVisible = _shaderFound && (byFlashlightNow || _forcedAmount > 0f);
             if (shouldBeVisible != _isVisible)
             {
                 _isVisible = shouldBeVisible;
@@ -164,7 +166,7 @@ public class HiddenWallSign : MonoBehaviour
             return;
 
         var controller = FlashlightController.Instance;
-        bool haveFlashlight = controller != null && _flashlightLight != null;
+        bool haveFlashlight = !ignoreFlashlight && controller != null && _flashlightLight != null;
         if (!haveFlashlight && _forcedAmount <= 0f)
             return;
 
