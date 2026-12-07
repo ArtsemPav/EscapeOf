@@ -15,7 +15,7 @@ using UnityEngine;
 /// tail). Lights are NOT part of the lighting power system — the storm works
 /// with the master power off.
 /// RARITY: strikes are rare by design — the gate (MinInterval/MaxInterval,
-/// default 20-30 min) applies to every strike source. Programmatic triggers:
+/// default 10-20 min) applies to every strike source. Programmatic triggers:
 /// TryStrike() (respects the gate), ForceStrike() (bypasses it), the
 /// StrikeStarted event (fires whenever a strike actually begins) and
 /// CooldownRemaining (read-only inspection).
@@ -105,10 +105,10 @@ public class StormLightningSystem : MonoBehaviour
     [Header("Timing")]
     [Tooltip("Delay before the first strike after the scene starts (s).")]
     [SerializeField, Min(0f)] private float _initialDelay = 120f;
-    [Tooltip("Minimum pause between flashes (s). 1200 = 20 minutes.")]
-    [SerializeField, Min(0f)] private float _minInterval = 1200f;
+    [Tooltip("Minimum pause between flashes (s). 600 = 10 minutes.")]
+    [SerializeField, Min(0f)] private float _minInterval = 600f;
     [Tooltip("Maximum pause between flashes (s). A new pause is rolled after every strike; all strikes (auto and manual) respect this gate.")]
-    [SerializeField, Min(0f)] private float _maxInterval = 1800f;
+    [SerializeField, Min(0f)] private float _maxInterval = 1200f;
 
     [Header("Thunder Audio")]
     [Tooltip("Thunder clips; one is picked per strike.")]

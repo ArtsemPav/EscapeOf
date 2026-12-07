@@ -630,14 +630,15 @@ public class MusicDirector : MonoBehaviour, ISaveable {
     }
 
     /// <summary>
-    /// Requests the idle (anti-stuck) cue track. Behaves like RequestTrack but
-    /// remembers the cue: a session saved while the cue plays reloads into the
-    /// default game track instead, and ClearTrack restores the previous track.
+    /// Requests the idle (anti-stuck) cue track. The cue is remembered as a
+    /// play-once track: it fires at most once ever — the list of played-once
+    /// tracks is persisted in the save, so a loaded game never replays the
+    /// hint. ClearTrack restores the previous track while it is active.
     /// </summary>
     public static bool RequestIdleCueTrack(MusicTrack track) {
         if (Instance == null) return false;
         Instance._idleCueTrack = track;
-        return RequestTrack(track, playOnce: false);
+        return RequestTrack(track, playOnce: true);
     }
 
     /// <summary>

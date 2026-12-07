@@ -26,10 +26,10 @@ namespace Escape.Core {
         [Tooltip("Track played when the player is idle too long (the hint music).")]
         [SerializeField] private MusicTrack _idleTrack;
 
-        [Tooltip("Seconds without a solved puzzle or an opened door before the idle track fades in (480 = 8 minutes).")]
-        [SerializeField] private float _idleThreshold = EightMinutesInSeconds;
+        [Tooltip("Seconds without a solved puzzle or an opened door before the idle track fades in (720 = 12 minutes).")]
+        [SerializeField] private float _idleThreshold = TwelveMinutesInSeconds;
 
-        private const float EightMinutesInSeconds = 480f;
+        private const float TwelveMinutesInSeconds = 720f;
 
         private float _lastProgressTime;
         private bool _idleTrackRequested;
