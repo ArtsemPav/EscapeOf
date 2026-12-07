@@ -380,6 +380,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HiddenWallSign
   visibleInMode: 1
+  ignoreFlashlight: 0
   edgeSoftness: 0.0051
   radialFalloff: 2.48
   maxVisibleDistance: 6
@@ -3749,7 +3750,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2314746812269134639
 Transform:
   m_ObjectHideFlags: 0
@@ -16499,6 +16500,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4873987516048158306}
     m_Modifications:
+    - target: {fileID: 23502731156243544, guid: 0b7451c289c0d9547a21ba7eb3340776, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 520
+      objectReference: {fileID: 0}
     - target: {fileID: 359750447998592583, guid: 106214a3872eeb0478690dbeac54cd06, type: 3}
       propertyPath: m_RenderingLayerMask
       value: 4608
@@ -16574,10 +16579,6 @@ PrefabInstance:
     - target: {fileID: 8379696065384654361, guid: 106214a3872eeb0478690dbeac54cd06, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 23502731156243544, guid: 0b7451c289c0d9547a21ba7eb3340776, type: 3}
-      propertyPath: m_RenderingLayerMask
-      value: 520
       objectReference: {fileID: 0}
     - target: {fileID: 2316750379601970024, guid: 5ff72317ee8eef849a60b01bcceaddd2, type: 3}
       propertyPath: m_RenderingLayerMask
