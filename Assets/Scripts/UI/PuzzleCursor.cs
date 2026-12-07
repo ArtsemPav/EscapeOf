@@ -170,6 +170,13 @@ namespace UI
 
         private void HandleDragInteraction(Ray ray, LayerMask mask)
         {
+            // Blend input lock: no drop-target interaction during camera transitions.
+            if (PuzzleModeController.BlendInputLocked)
+            {
+                InteractionUI.Instance?.HideDragHint();
+                return;
+            }
+
             if (Physics.Raycast(ray, out RaycastHit hit, _interactDistance, mask))
             {
                 IPuzzleDropTarget dropTarget = hit.collider.GetComponent<IPuzzleDropTarget>();
@@ -220,6 +227,14 @@ namespace UI
 
         private void HandleStandardInteraction(Ray ray, LayerMask mask)
         {
+            // Puzzle camera is blending (enter/exit transition) — no 3D interaction.
+            // Clicks here would hit buttons through the flying camera view.
+            if (PuzzleModeController.BlendInputLocked)
+            {
+                InteractionUI.Instance?.SetHint(false);
+                return;
+            }
+
             // Retrievable puzzle slots (coins in holes/eyes) use a long raycast —
             // puzzle close-up cameras can sit farther than _interactDistance.
             if (Physics.Raycast(ray, out RaycastHit slotHit, RetrieveHoverDistance, mask))

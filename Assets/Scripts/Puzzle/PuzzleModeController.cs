@@ -101,6 +101,16 @@ public class PuzzleModeController : MonoBehaviour, ISaveable
     // High enough to override any player camera (PlayerCamera uses 1000).
     private const int PuzzleCameraPriority = 2000;
 
+    // Blend input lock: while any puzzle camera blend (enter or exit) is running,
+    // PuzzleCursor must ignore all 3D clicks/hover — otherwise the player can press
+    // puzzle buttons while the camera is still flying into the puzzle view.
+    private static int _blendInputLockCount;
+
+    private bool _holdsBlendInputLock;
+
+    /// <summary>True while any puzzle camera blend is in progress. Checked by PuzzleCursor to gate clicks and hover.</summary>
+    public static bool BlendInputLocked => _blendInputLockCount > 0;
+
     // ── Public API ─────────────────────────────────────────────────────────────
 
     /// <summary>True while the puzzle mode is currently active.</summary>
@@ -248,6 +258,7 @@ public class PuzzleModeController : MonoBehaviour, ISaveable
         {
             ExitPuzzleMode();
         }
+        ReleaseBlendInputLockIfHeld();
         UnsubscribeFromInput();
         SaveManager.Instance?.Unregister(this);
     }
@@ -285,7 +296,7 @@ public class PuzzleModeController : MonoBehaviour, ISaveable
 
             if (gameObject.activeInHierarchy)
             {
-                StartCoroutine(RestoreBlendAfterTransition());
+                StartCoroutine(RunBlendInputLock(RestoreBlendAfterTransition()));
             }
         }
 
@@ -351,11 +362,11 @@ public class PuzzleModeController : MonoBehaviour, ISaveable
 
             if (gameObject.activeInHierarchy)
             {
-                StartCoroutine(RestoreBlendAfterTransition());
+                StartCoroutine(RunBlendInputLock(RestoreBlendAfterTransition()));
             }
             else
             {
-                // If the object is being destroyed or disabled, restore blend time immediately 
+                // If the object is being destroyed or disabled, restore blend time immediately
                 // since we can't start a coroutine to wait for the transition.
                 SetBlendDuration(_originalBlendTime);
             }
@@ -440,6 +451,34 @@ public class PuzzleModeController : MonoBehaviour, ISaveable
         yield return null;
         while (_brain != null && _brain.IsBlending) yield return null;
         SetBlendDuration(_originalBlendTime);
+    }
+
+    /// <summary>
+    /// Wraps a blend coroutine in a blend-input lock: PuzzleCursor ignores all
+    /// clicks/hover while the puzzle camera is transitioning. The lock counter is
+    /// static, so overlapping enter/exit transitions (e.g. switch between two
+    /// puzzles) keep the gate closed until the last blend finishes.
+    /// </summary>
+    private IEnumerator RunBlendInputLock(IEnumerator blendRoutine)
+    {
+        _blendInputLockCount++;
+        _holdsBlendInputLock = true;
+        yield return blendRoutine;
+        ReleaseBlendInputLock();
+    }
+
+    private void ReleaseBlendInputLock()
+    {
+        if (!_holdsBlendInputLock) return;
+        _holdsBlendInputLock = false;
+        _blendInputLockCount = Mathf.Max(0, _blendInputLockCount - 1);
+    }
+
+    private void ReleaseBlendInputLockIfHeld()
+    {
+        // StopAllCoroutines (OnDisable/OnDestroy) kills the lock coroutine before it
+        // can release the counter — release manually or the gate would stay closed.
+        ReleaseBlendInputLock();
     }
 
     private void SubscribeToInput()
