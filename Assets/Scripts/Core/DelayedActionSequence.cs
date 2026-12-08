@@ -10,9 +10,12 @@ public class DelayedAction
 {
     [SerializeField, Min(0f)] private float _delay = 0f;
     [SerializeField] private UnityEvent _action = new UnityEvent();
+    [Tooltip("Если включено — действие пропускается при RunInstant (восстановление после загрузки сейва): одноразовые эффекты вроде частиц не должны отыгрываться при загрузке.")]
+    [SerializeField] private bool _skipOnRestore = false;
 
     public float Delay => _delay;
     public UnityEvent Action => _action;
+    public bool SkipOnRestore => _skipOnRestore;
 }
 
 /// <summary>
@@ -64,6 +67,7 @@ public class DelayedActionSequence : MonoBehaviour
 
         for (int i = 0; i < _actions.Length; i++)
         {
+            if (_actions[i].SkipOnRestore) continue;
             _actions[i].Action?.Invoke();
         }
     }

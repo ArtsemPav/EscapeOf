@@ -5227,6 +5227,10 @@ PrefabInstance:
       value: 0.25
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[0]._delay
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.size
       value: 4
       objectReference: {fileID: 0}
@@ -5244,7 +5248,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Mode
-      value: 6
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Target
@@ -5258,6 +5262,10 @@ PrefabInstance:
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[2].m_Target
       value: 
       objectReference: {fileID: 1524678079668662652}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Target
+      value: 
+      objectReference: {fileID: 2259827219136812484}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
       value: 2
@@ -5284,7 +5292,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_MethodName
-      value: SetActiveState
+      value: ActivateAndPlay
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_TargetAssemblyTypeName
+      value: ParticleSystemActivator, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_BoolArgument
@@ -5293,6 +5305,10 @@ PrefabInstance:
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_BoolArgument
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 1062408467614700750, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: m_RenderingLayerMask
@@ -5312,11 +5328,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolved.m_PersistentCalls.m_Calls.Array.size
-      value: 3
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolvedRestored.m_PersistentCalls.m_Calls.Array.size
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolved.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
@@ -5337,7 +5353,7 @@ PrefabInstance:
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolved.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 1887513824042055033}
+      objectReference: {fileID: 2655483121251525483}
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolved.m_PersistentCalls.m_Calls.Array.data[1].m_Target
       value: 
@@ -5381,7 +5397,7 @@ PrefabInstance:
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolvedRestored.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 2835287712250530452}
+      objectReference: {fileID: 2655483121251525483}
     - target: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: OnPuzzleSolvedRestored.m_PersistentCalls.m_Calls.Array.data[1].m_Target
       value: 
@@ -5580,10 +5596,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3196629075353864940, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1887513824042055033}
+      addedObject: {fileID: 2655483121251525483}
     - targetCorrespondingSourceObject: {fileID: 3196629075353864940, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2655483121251525483}
+      addedObject: {fileID: 4822537288380130497}
     - targetCorrespondingSourceObject: {fileID: 2228377767014738341, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5068027972339882973}
@@ -5608,36 +5624,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 3196629075353864940, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
   m_PrefabInstance: {fileID: 3208488629650695034}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1887513824042055033
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 61469700505381270}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d67bca4bb85741f428047c8e8550c92b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DelayedActionSequence
-  _actions:
-  - _delay: 10
-    _action:
-      m_PersistentCalls:
-        m_Calls:
-        - m_Target: {fileID: 2259827219136812484}
-          m_TargetAssemblyTypeName: 
-          m_MethodName: ActivateAndPlay
-          m_Mode: 1
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: 
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 0
-          m_CallState: 2
-  _runInParallel: 1
 --- !u!114 &2655483121251525483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5650,7 +5636,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7cfbedc7a72726479d8140140b67d4f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DelayedSaveAfterSettle
-  _settleDelay: 4
+  _settleDelay: 2
+--- !u!114 &4822537288380130497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 61469700505381270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2681b13735792844abe670e4b97a8bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupGatedActionSequence
+  _saveId: room4_wall_reveal_gate
+  _gatedItem: {fileID: 7493084734383621503}
+  _requiredPuzzle: {fileID: 3476119700466840376}
+  _sequences:
+  - {fileID: 2835287712250530452}
 --- !u!4 &833644156170728236 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2816831802861637718, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
@@ -5667,6 +5670,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d67bca4bb85741f428047c8e8550c92b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DelayedActionSequence
+--- !u!114 &3476119700466840376 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2070388209982214210, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+  m_PrefabInstance: {fileID: 3208488629650695034}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 61469700505381270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 628cda5d6a9cbb54b93e25c56ea7de06, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleModeController
 --- !u!1 &3632749777814227679 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2228377767014738341, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
