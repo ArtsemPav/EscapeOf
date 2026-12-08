@@ -5,9 +5,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Controls the player's flashlight based on a FlashlightConfig asset.
-/// Toggle with F. Active mode is detected automatically from inventory contents —
-/// no manual switching. The flashlight reacts to crafting (e.g. swapping lenses)
-/// by updating its light properties to match whichever flashlight variant is in the inventory.
+/// F cycles states: OFF → Normal → UV (if unlocked) → OFF. The UV state unlocks
+/// once the UV flashlight is assembled in the inventory (FlashlightConfig mode condition).
 /// Turns on only when the operating condition is met (e.g. FlashLightCharged or FlashLightUV in inventory).
 /// Automatically switches off if the condition stops being met at runtime.
 /// Intensity transitions smoothly; range, angle, and color apply instantly on mode/state change.
@@ -192,7 +191,7 @@ public class FlashlightController : MonoBehaviour, ISaveable
         if (InventorySystem.Instance != null)
         {
             InventorySystem.Instance.OnInventoryChanged += OnInventoryChanged;
-            DetectAndApplyMode();
+            DetectAndApplyMode(selectBest: true);
         }
 
         // Apply loaded on/off state. This is a snapshot restore, not a gameplay
@@ -227,7 +226,7 @@ public class FlashlightController : MonoBehaviour, ISaveable
     private void Update()
     {
         if (Keyboard.current.fKey.wasPressedThisFrame)
-            TryToggle();
+            TryCycleMode();
 
         if (_flickering) return; // flicker coroutine owns intensity right now
 
@@ -384,16 +383,89 @@ public class FlashlightController : MonoBehaviour, ISaveable
     }
 
     /// <summary>
-    /// Scans the config.modes array (in reverse) and activates the first matching mode
-    /// whose requiredItem condition is met. Modes with null requiredItem are always available
-    /// and serve as fallback — place them first in the array so specific modes take priority.
-    /// Applies the new mode's onState immediately if the flashlight is currently on.
+    /// Cycles the flashlight states with F: OFF → Normal → UV (if unlocked) → OFF.
+    /// Requires the operating condition to be met (charged flashlight in inventory).
     /// </summary>
-    private void DetectAndApplyMode()
+    public void TryCycleMode()
+    {
+        if (IsLocked) return;
+        if (config == null || !config.operatingCondition.IsMet()) return;
+
+        bool hasAnyFlashlight = soundCondition != null ? soundCondition.IsMet() : true;
+        if (hasAnyFlashlight)
+            PlaySound(toggleClip, toggleVolume);
+
+        // OFF → Normal (always restart the cycle from the first available mode,
+        // regardless of the mode selected before the flashlight was turned off)
+        if (!_isOn)
+        {
+            int first = FindFirstUnlockedMode();
+            if (first >= 0)
+                ApplyMode(first);
+
+            SetState(true);
+            return;
+        }
+
+        // ON: Normal → UV when the UV mode is unlocked (UV flashlight assembled).
+        int uvIndex = FindModeIndex(FlashlightMode.UV);
+        bool uvUnlocked = uvIndex >= 0 &&
+            (config.modes[uvIndex].requiredItem == null ||
+             config.modes[uvIndex].requiredItem.IsMet());
+
+        if (CurrentMode == FlashlightMode.Normal && uvUnlocked)
+        {
+            ApplyMode(uvIndex);   // Normal → UV
+        }
+        else
+        {
+            SetState(false);      // UV (or Normal without a lens) → OFF
+        }
+    }
+
+    private int FindModeIndex(FlashlightMode mode)
+    {
+        if (config.modes == null) return -1;
+        for (int i = 0; i < config.modes.Length; i++)
+            if (config.modes[i].mode == mode) return i;
+        return -1;
+    }
+
+    /// <summary>Returns the index of the first mode whose requiredItem condition is met, or -1.</summary>
+    private int FindFirstUnlockedMode()
+    {
+        if (config.modes == null) return -1;
+        for (int i = 0; i < config.modes.Length; i++)
+        {
+            FlashlightModeConfig modeConfig = config.modes[i];
+            if (modeConfig.requiredItem == null || modeConfig.requiredItem.IsMet())
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>
+    /// Called on inventory changes. With selectBest = false (runtime inventory changes) it only
+    /// falls back when the current mode lost its required item — the player's manual F choice stays
+    /// intact. With selectBest = true (session start / save load) it always picks the best available
+    /// mode, so a loaded game with the UV flashlight assembled resumes in UV mode.
+    /// </summary>
+    private void DetectAndApplyMode(bool selectBest = false)
     {
         if (config.modes == null || config.modes.Length == 0)
             return;
 
+        if (!selectBest)
+        {
+            FlashlightModeConfig currentModeConfig = GetCurrentModeConfig();
+            bool currentUnlocked = currentModeConfig != null &&
+                (currentModeConfig.requiredItem == null || currentModeConfig.requiredItem.IsMet());
+            if (currentUnlocked)
+                return;
+        }
+
+        // Find the best available mode (reverse scan, last matching mode wins;
+        // null requiredItem modes are the fallback).
         int newModeIndex = -1;
 
         for (int i = config.modes.Length - 1; i >= 0; i--)
@@ -407,7 +479,19 @@ public class FlashlightController : MonoBehaviour, ISaveable
             }
         }
 
-        if (newModeIndex == -1 || newModeIndex == _modeIndex)
+        if (newModeIndex == -1)
+            return;
+
+        ApplyMode(newModeIndex);
+    }
+
+    /// <summary>
+    /// Activates the mode at the given index: updates CurrentMode, applies the mode's onState
+    /// immediately if the flashlight is currently on, and fires OnModeChanged.
+    /// </summary>
+    private void ApplyMode(int newModeIndex)
+    {
+        if (config.modes == null || newModeIndex < 0 || newModeIndex >= config.modes.Length)
             return;
 
         _modeIndex  = newModeIndex;
