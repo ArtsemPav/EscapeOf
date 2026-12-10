@@ -132,23 +132,26 @@ public class FlashlightController : MonoBehaviour, ISaveable
 
     public string SaveId => "flashlight";
 
-    /// <summary>Serializes whether the flashlight is currently on.</summary>
-    public string GetSaveData() => JsonUtility.ToJson(new FlashlightSaveData { isOn = _isOn });
+    /// <summary>Serializes whether the flashlight is currently on and the selected mode index.</summary>
+    public string GetSaveData() => JsonUtility.ToJson(new FlashlightSaveData { isOn = _isOn, modeIndex = _modeIndex });
 
     /// <summary>Stores pending state. Applied in Start() after Awake initialization.</summary>
     public void LoadSaveData(string json)
     {
         var data = JsonUtility.FromJson<FlashlightSaveData>(json);
-        _pendingIsOn = data.isOn;
+        _pendingIsOn      = data.isOn;
+        _pendingModeIndex = data.modeIndex;
     }
 
     [Serializable]
     private struct FlashlightSaveData
     {
         public bool isOn;
+        public int modeIndex;
     }
 
     private bool? _pendingIsOn;
+    private int? _pendingModeIndex;
     // True while applying loaded state in Start() — suppresses the redundant
     // Save() that SetState() would otherwise trigger right after loading.
     private bool _restoringState;
@@ -191,8 +194,14 @@ public class FlashlightController : MonoBehaviour, ISaveable
         if (InventorySystem.Instance != null)
         {
             InventorySystem.Instance.OnInventoryChanged += OnInventoryChanged;
-            DetectAndApplyMode(selectBest: true);
+            // Keep the Awake default (first mode); the saved mode is restored below.
+            DetectAndApplyMode(selectBest: false);
         }
+
+        // Restore the saved mode if it is still unlocked; otherwise fall back to
+        // the best available mode (reverse scan, same as runtime inventory changes).
+        if (_pendingModeIndex.HasValue)
+            RestorePendingMode();
 
         // Apply loaded on/off state. This is a snapshot restore, not a gameplay
         // toggle — no sound, and no re-save (state was already persisted).
@@ -210,6 +219,31 @@ public class FlashlightController : MonoBehaviour, ISaveable
                 _restoringState = false;
             }
         }
+    }
+
+    /// <summary>
+    /// Applies the saved mode index when it points to a still-unlocked mode;
+    /// otherwise selects the best available mode so the flashlight never resumes
+    /// in a mode the player can no longer use (e.g. the UV lens was disassembled).
+    /// </summary>
+    private void RestorePendingMode()
+    {
+        int savedIndex = _pendingModeIndex.Value;
+        _pendingModeIndex = null;
+
+        if (config.modes != null && savedIndex >= 0 && savedIndex < config.modes.Length)
+        {
+            FlashlightModeConfig savedMode = config.modes[savedIndex];
+            bool unlocked = savedMode.requiredItem == null || savedMode.requiredItem.IsMet();
+            if (unlocked)
+            {
+                ApplyMode(savedIndex);
+                return;
+            }
+        }
+
+        // Saved mode is missing or lost its required item — pick the best fallback.
+        DetectAndApplyMode(selectBest: true);
     }
 
     private void OnDestroy()
