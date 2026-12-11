@@ -1,4 +1,4 @@
-<!-- version: 14 -->
+<!-- version: 15 -->
 
 ## Обзор
 
@@ -10,22 +10,32 @@
 
 ```
 MainMenuCanvas              Canvas (ScreenSpaceCamera, Main Camera) + MainMenuController
-└── MAIN                    Корень меню (_menuRoot) — анимация WindowPopUpBig
-    ├── VerticalLayout      Раскладка кнопок — MenuHoverEffect + MenuSelectionLines
-    │   ├── Btn_NewGame     Button → MainMenuController.OnNewGame
-    │   ├── Btn_LoadGame    Button → MainMenuController.OnLoadGame (скрыта, если сейва нет)
-    │   ├── Btn_Settings    Button → MainMenuController.OnSettings
-    │   └── Btn_Exit        Button → MainMenuController.OnExit
-    ├── Corner_Detail       Угловой декор (нижний) — _bottomFrameElements
-    ├── Corner_Line1        Декоративная линия (floating)
-    ├── Corner_Line2        Декоративная линия (floating)
-    └── VersionText         TMP + BuildVersionLabel — версия билда, левый нижний угол
+├── MAIN                    Корень меню (_menuRoot) — анимация WindowPopUpBig
+│   ├── VerticalLayout      Раскладка кнопок — MenuHoverEffect + MenuSelectionLines
+│   │   ├── Btn_NewGame     Button → MainMenuController.OnNewGame
+│   │   ├── Btn_LoadGame    Button → MainMenuController.OnLoadGame (скрыта, если сейва нет)
+│   │   ├── Btn_Settings    Button → MainMenuController.OnSettings
+│   │   └── Btn_Exit        Button → MainMenuController.OnExit
+│   ├── Corner_Line1        Декоративная линия (floating)
+│   └── Corner_Line2        Декоративная линия (floating)
+├── Corner_Detail           Угловой декор (нижний) — _bottomFrameElements
+├── Corner_Line1            Декоративная линия (floating)
+├── Corner_Line2            Декоративная линия (floating)
+└── VersionText             TMP + BuildVersionLabel — версия билда, левый нижний угол
 
 SplashCanvas                Canvas (ScreenSpaceOverlay, sortingOrder 100) + SplashController + CanvasGroup
 ├── BlackBackground         Чёрный Image на весь экран, raycastTarget — блокирует клики в меню
 ├── LogoCompany             Image + CanvasGroup — логотип компании
 ├── LogoGame                Image + CanvasGroup — логотип игры
 └── VersionText             TMP + BuildVersionLabel — версия видна весь сплэш
+
+SettingsPanel               Панель настроек — SettingsPanelController
+NewGameConfirmDialog        Попап подтверждения новой игры (неактивен по умолчанию)
+    ├── DialogPanel         Тёмная панель по центру
+    │   ├── ConfirmText     Текст вопроса (LocalizedTMP)
+    │   └── ButtonsRow
+    │       ├── Btn_Accept  Button → NewGameConfirmDialog.OnConfirm
+    │       └── Btn_Cancel  Button → NewGameConfirmDialog.OnCancel
 ```
 
 ---
@@ -37,26 +47,42 @@ SplashCanvas                Canvas (ScreenSpaceOverlay, sortingOrder 100) + Spla
 Компонент на `MainMenuCanvas`. Обрабатывает кнопки главного меню (подключение через Inspector `onClick`). Hover- и click-звуки для всех `Button` под канвасом обеспечивает отдельный компонент `MenuButtonSounds` на том же объекте — контроллер оставил себе только переходный «boom» (`_transitionClip`).
 
 
-| Метод                | Описание                                                                                 |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `OnNewGame()`        | `SaveManager.StartNewGame(0)` (чистит слот + запрашивает wake-up intro) → переход в игру |
-| `OnLoadGame()`       | Проверяет `SaveManager.SlotHasSave(0)`, ставит `RequestLoadFromSlot(0)` → переход в игру |
-| `OnSettings()`       | Скрывает `_menuRoot`, показывает `_settingsPanel`                                        |
-| `OnSettingsClosed()` | Обратно: скрывает настройки, показывает меню                                             |
-| `OnExit()`           | Выход из приложения (в Editor — выход из Play)                                           |
+| Метод                                                                     | Описание                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `OnNewGame()`                                                             | Если сейв слота 0 существует и назначен `_newGameConfirmDialog` — показывает попап подтверждения; иначе сразу `StartNewGame()` |
+| `OnNewGameConfirmed()` (приватно, через `NewGameConfirmDialog.Confirmed`) | `SaveManager.StartNewGame(0)` (чистит слот + запрашивает wake-up intro) → переход в игру                                       |
+| `OnLoadGame()`                                                            | Проверяет `SaveManager.SlotHasSave(0)`, ставит `RequestLoadFromSlot(0)` → переход в игру                                       |
+| `OnSettings()`                                                            | Скрывает `_menuRoot`, показывает `_settingsPanel`                                                                              |
+| `OnSettingsClosed()`                                                      | Обратно: скрывает настройки, показывает меню                                                                                   |
+| `OnExit()`                                                                | Выход из приложения (в Editor — выход из Play)                                                                                 |
 
 
 
-| Поле                                    | Описание                                                          |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| `_settingsPanel`                        | Панель настроек                                                   |
-| `_menuRoot`                             | Корень блока меню, скрывается при открытии настроек               |
-| `_loadingScreen`                        | `FakeLoadingScreen` перед переключением в геймплейную сцену       |
-| `_transitionFadeSeconds`                | Длительность фейда в чёрное (2.2 с); должна покрывать camera push |
-| `_loadGameButton`                       | Кнопка Load Game — скрывается в `Start`, если сейва нет           |
-| `_cameraDolly`                          | `MenuCameraDolly` для push-forward бита при переходе              |
-| `_transitionClip` / `_transitionVolume` | Кинематик-«boom» при переходе в игру (громкость 1)                |
+| Поле                                    | Описание                                                                          |
+| --------------------------------------- | --------------------------------------------------------------------------------- |
+| `_settingsPanel`                        | Панель настроек                                                                   |
+| `_menuRoot`                             | Корень блока меню, скрывается при открытии настроек                               |
+| `_newGameConfirmDialog`                 | `NewGameConfirmDialog` — попап подтверждения; без него New Game чистит сейв сразу |
+| `_loadingScreen`                        | `FakeLoadingScreen` перед переключением в геймплейную сцену                       |
+| `_transitionFadeSeconds`                | Длительность фейда в чёрное (2.2 с); должна покрывать camera push                 |
+| `_loadGameButton`                       | Кнопка Load Game — скрывается в `Start`, если сейва нет                           |
+| `_cameraDolly`                          | `MenuCameraDolly` для push-forward бита при переходе                              |
+| `_transitionClip` / `_transitionVolume` | Кинематик-«boom» при переходе в игру (громкость 1)                                |
 
+
+### `NewGameConfirmDialog` — `Assets/Scripts/UI/NewGameConfirmDialog.cs`
+
+На `MainMenuCanvas/NewGameConfirmDialog` (неактивен по умолчанию). Полноэкранный оверлей-затемнение + центрированная панель. `MainMenuController` в `Start` подписывается на событие `Confirmed` (и отписывается в `OnDestroy`).
+
+
+| Элемент                 | Поведение                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `Show()`                | Активирует диалог (вызывает `MainMenuController.OnNewGame` при существующем сейве) |
+| `OnConfirm()`           | Скрывает диалог, поднимает `Confirmed` → контроллер чистит сейв и переходит        |
+| `OnCancel()` / `Hide()` | Скрывает диалог, сейв остаётся нетронутым                                          |
+
+
+Кнопки Accept/Cancel автоматически получают hover/click звуки от `MenuButtonSounds` на канвасе. Тексты — через `LocalizedTMP` (ключи `ui.menu.new_game_confirm_*`).
 
 ### `MenuButtonSounds` — `Assets/Scripts/UI/MenuButtonSounds.cs`
 
@@ -69,17 +95,6 @@ SplashCanvas                Canvas (ScreenSpaceOverlay, sortingOrder 100) + Spla
 | `_hoverVolume` / `_clickVolume` | `0.7`        | Громкость на SFX-шине                                              |
 
 
-### `BuildVersionLabel` — `Assets/Scripts/UI/BuildVersionLabel.cs`
-
-Пишет версию билда (`Application.version` = Project Settings → Player → Version) в TMP-лейбл в `Awake()`. Вешается на любой экран: `MainMenuCanvas/MAIN/VersionText` и `SplashCanvas/VersionText` в Start.unity. Формат: `_prefix + Application.version` (префикс пустой, версия уже содержит `v.`). `Awake()` срабатывает и на неактивном объекте — экраны могут стартовать выключенными.
-
-
-| Поле            | По умолчанию | Описание                                    |
-| --------------- | ------------ | ------------------------------------------- |
-| `_versionLabel` | —            | TMP-лейбл для версии                        |
-| `_prefix`       | `""`         | Префикс (пустой — версия уже содержит `v.`) |
-
-
 ### Переход в игру (`BeginGameTransition`)
 
 ```
@@ -89,7 +104,7 @@ OnNewGame / OnLoadGame
        ├─ _cameraDolly.BeginLoadingPush() — камера подаётся вперёд
        └─ GameTransitionRoutine:
             ├─ ScreenFader.FadeIn(_transitionFadeSeconds) — экран в чёрное
-            ├─ _menuRoot и настройки скрываются
+            ├─ _menuRoot, настройки и NewGameConfirmDialog скрываются
             ├─ _loadingScreen.BeginLoading() — появляется экран загрузки
             └─ ScreenFader.FadeOut() — загрузка видна уже на чистом экране
 ```
@@ -98,17 +113,16 @@ Wake-up intro триггерится самим `SaveManager`: после очи
 
 ### `MenuCameraDolly` — `Assets/Scripts/Core/MenuCameraDolly.cs`
 
-На камере меню (`/Main Camera`). «Прибытие» в сцену: камера стартует со смещением назад (по view-направлению, чуть ниже) и плавно дрейфует в rest-позу с ease-out. **Автозапуск при старте сцены убран** — прилёт триггерится событием сплэша (`SplashController` → On Splash Finished → `StartArrival`), чтобы дрейф не отыгрывал под чёрным сплэшем: камера выезжает одновременно с растворением фона в меню. Также проигрывает короткий push-forward при переходе к экрану загрузки (`BeginLoadingPush`, ease-in quad) и retreat при выходе (`BeginExitRetreat`, ease-in cubic).
+На камере меню. «Прибытие» в сцену: камера стартует со смещением назад (по view-направлению, чуть ниже) и плавно дрейфует в rest-позу с ease-out, пока стартовый фейд открывает сцену. Также проигрывает короткий push-forward при переходе к экрану загрузки (`BeginLoadingPush`, ease-in quad).
 
 
-| Поле                          | В сцене | Описание                                                          |
-| ----------------------------- | ------- | ----------------------------------------------------------------- |
-| `_arrivalBackDistance`        | `2.4`   | Насколько позади rest-позы стартует камера (м)                    |
-| `_arrivalDropHeight`          | `0`     | Вертикальный сдвиг стартовой позы вниз (м)                        |
-| `_arrivalDurationSeconds`     | `3`     | Длительность дрейфа прилёта (с)                                   |
-| `_loadingPushDistance`        | `3`     | Дистанция push-forward при переходе (м)                           |
-| `_loadingPushDurationSeconds` | `2.5`   | Длительность push (должна закончиться под фейдом)                 |
-| `_exitRetreatDurationSeconds` | `2.2`   | Длительность отъезда камеры при выходе (фейд синхронизирован с ней) |
+| Поле                          | По умолчанию | Описание                                                   |
+| ----------------------------- | ------------ | ---------------------------------------------------------- |
+| `_arrivalBackDistance`        | `2.2`        | Насколько позади rest-позы стартует камера (м)             |
+| `_arrivalDropHeight`          | `0.35`       | Вертикальный сдвиг стартовой позы вниз (м)                 |
+| `_arrivalDurationSeconds`     | `4`          | Длительность дрейфа (синхронизирована со стартовым фейдом) |
+| `_loadingPushDistance`        | `1.2`        | Дистанция push-forward при переходе (м)                    |
+| `_loadingPushDurationSeconds` | `1.2`        | Длительность push (должна закончиться под фейдом)          |
 
 
 При `OnDisable` камера мгновенно возвращается в rest-позу. Всё на `Time.unscaledDeltaTime` (с ограничением кадра 0.05 с против хичей).
@@ -216,7 +230,7 @@ Singleton, `[DefaultExecutionOrder(-50)]` — в `Awake` вызывает `Syste
 
 ### Панель настроек Start.unity (`/MainMenuCanvas/SettingsPanel`)
 
-Верхняя часть — звук: слайдеры «ГРОМКОСТЬ МУЗЫКИ», «ГРОМКОСТЬ ЭФФЕКТОВ» и «ЧУВСТВИТЕЛЬНОСТЬ МЫШИ» (с числовым значением справа). Ниже — `VerticalLayout` (spacing 4, LowerCenter, `MenuHoverEffect` + `MenuSelectionLines`):
+Верхняя часть — звук: слайдеры «ГРОМКОСТЬ МУЗЫКИ», «ГРОМКОСТЬ ЭФФЕКТОВ» и «ЧУВСТВИТЕЛЬНОСТЬ МЫШИ» (с числовым значением справа). Ниже — `VerticalLayout` ( spacing 4, LowerCenter, `MenuHoverEffect` + `MenuSelectionLines`):
 
 1. `ResolutionButton` — «РАЗРЕШЕНИЕ: W x H» → `CycleResolution()`
 2. `FrameRateButton` — «КАДРЫ В СЕКУНДУ: N» → `CycleFrameRate()`

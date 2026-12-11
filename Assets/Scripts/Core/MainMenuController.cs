@@ -24,6 +24,11 @@ public class MainMenuController : MonoBehaviour
     [Tooltip("Root object of the main menu block, hidden while the settings panel is open.")]
     [SerializeField] private GameObject _menuRoot;
 
+    [Header("New Game Confirmation")]
+    [Tooltip("Confirmation dialog shown when New Game is pressed while a save exists. " +
+             "Optional: without it New Game wipes the save immediately.")]
+    [SerializeField] private NewGameConfirmDialog _newGameConfirmDialog;
+
     [Header("Loading")]
     [Tooltip("Fake loading screen shown before switching to the gameplay scene.")]
     [SerializeField] private FakeLoadingScreen _loadingScreen;
@@ -47,22 +52,41 @@ public class MainMenuController : MonoBehaviour
 
     private GraphicRaycaster _canvasRaycaster;
     private bool _inputLocked;
+    private bool _dialogWired;
 
     private void Awake()
     {
         _canvasRaycaster = GetComponent<GraphicRaycaster>();
     }
 
-    /// <summary>Hides the Load Game button when there is nothing to load.</summary>
+    /// <summary>Hides the Load Game button when there is nothing to load, and wires the new-game confirmation dialog.</summary>
     private void Start()
     {
         if (_loadGameButton != null)
         {
             _loadGameButton.SetActive(SaveManager.SlotHasSave(DefaultSaveSlot));
         }
+
+        if (_newGameConfirmDialog != null && !_dialogWired)
+        {
+            _newGameConfirmDialog.Confirmed += OnNewGameConfirmed;
+            _dialogWired = true;
+        }
     }
 
-    /// <summary>Starts a new game: clears the default save slot, fades to the loading screen.</summary>
+    private void OnDestroy()
+    {
+        if (_newGameConfirmDialog != null && _dialogWired)
+        {
+            _newGameConfirmDialog.Confirmed -= OnNewGameConfirmed;
+            _dialogWired = false;
+        }
+    }
+
+    /// <summary>
+    /// New Game button: when a save exists, asks the player for confirmation first —
+    /// the save is deleted only after the dialog is confirmed.
+    /// </summary>
     /// <remarks>The wake-up intro is triggered by SaveManager itself: after the slot
     /// is cleared, SaveManager.Start() in the gameplay scene finds no save and
     /// requests the intro — a single decision point for all entry paths.</remarks>
@@ -70,6 +94,27 @@ public class MainMenuController : MonoBehaviour
     {
         if (_inputLocked) return;
 
+        // Existing save would be wiped by StartNewGame — confirm first.
+        if (SaveManager.SlotHasSave(DefaultSaveSlot))
+        {
+            if (_newGameConfirmDialog != null)
+            {
+                _newGameConfirmDialog.Show();
+                return;
+            }
+
+            Debug.LogWarning("MainMenuController: save exists but no confirm dialog assigned — starting over without confirmation.", this);
+        }
+
+        StartNewGame();
+    }
+
+    /// <summary>Player confirmed in the dialog: wipe the save and transition.</summary>
+    private void OnNewGameConfirmed() => StartNewGame();
+
+    /// <summary>Clears the default save slot and fades to the loading screen.</summary>
+    private void StartNewGame()
+    {
         SaveManager.StartNewGame(DefaultSaveSlot);
         BeginGameTransition();
     }

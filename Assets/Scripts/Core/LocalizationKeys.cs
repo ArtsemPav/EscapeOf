@@ -84,6 +84,11 @@ public static class LocalizationKeys
     public const string HintNeedPlunger = "ui.hint.need_plunger";
     public const string HintExitEsc = "ui.hint.exit_esc";
 
+    // ── UI: new game confirmation dialog (Start.unity) ──────────────────────
+    public const string MenuNewGameConfirmText = "ui.menu.new_game_confirm_text";
+    public const string MenuNewGameConfirmAccept = "ui.menu.new_game_confirm_accept";
+    public const string MenuNewGameConfirmCancel = "ui.menu.new_game_confirm_cancel";
+
     // ── UI: laptop ──────────────────────────────────────────────────────────
     public const string LaptopAccessGranted = "ui.laptop.access_granted";
     public const string LaptopWrongPassword = "ui.laptop.wrong_password";

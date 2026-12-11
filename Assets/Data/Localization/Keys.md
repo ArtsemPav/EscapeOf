@@ -39,6 +39,9 @@
 |---|---|---|
 | `ui.loading.title` | ЗАГРУЗКА | MainMenuLoadingScreen, Start.unity (LocalizedTMP) |
 | `ui.menu.continue_game` | ПРОДОЛЖИТЬ | Game.unity MainMenu ResumeBtn (LocalizedTMP) |
+| `ui.menu.new_game_confirm_text` | ВЫ УВЕРЕНЫ, ЧТО ХОТИТЕ НАЧАТЬ НОВУЮ ИГРУ?\nПРЕДЫДУЩЕЕ СОХРАНЕНИЕ БУДЕТ УДАЛЕНО. | Start.unity NewGameConfirmDialog ConfirmText (LocalizedTMP) |
+| `ui.menu.new_game_confirm_accept` | НАЧАТЬ ЗАНОВО | Start.unity NewGameConfirmDialog Btn_Accept/Text (LocalizedTMP) |
+| `ui.menu.new_game_confirm_cancel` | ОТМЕНА | Start.unity NewGameConfirmDialog Btn_Cancel/Text (LocalizedTMP) |
 | `ui.inventory.title` | ИНВЕНТАРЬ | InventoryPanel TitleText (LocalizedTMP) |
 | `ui.save.saving` | ● Сохранение... | SaveIndicator.Label (LocalizedTMP) |
 | `ui.journal.close_hint` | J — Закрыть | JournalPanel CloseHint (LocalizedTMP) |
