@@ -130,6 +130,10 @@ Assets/Shaders/
 - **ISaveable:** `GetSaveData` сериализует `isOn` и `modeIndex`; `LoadSaveData` применяет состояние в `Start()` — без звука и без повторного сейва, и только если `operatingCondition` всё ещё выполняется. Сохранённый режим восстанавливается методом `RestorePendingMode()`: если режим всё ещё разблокирован — применяется он, иначе фолбэк на лучший доступный режим.
 - При изменении инвентаря (`OnInventoryChanged`) режим переопределяется, и если фонарик горит, а `operatingCondition` перестал выполняться (батарейка израсходована) — фонарик автоматически гаснет.
 
+### Внешние системы, управляющие Light-компонентом
+
+- **`HelmetGag`** (см. [@ id="/Pages/Private/Drag Interaction System.md" label="Drag Interaction System"]): пока шлем надет на голову, `Light.enabled = false` (сохраняются `enabled`/`intensity`), при падении шлема — восстановление. Причина — GPU Resident Drawer игнорирует runtime-маски (`renderingLayerMask`, `cullingMask`), гашение света — единственный надёжный способ не освещать надетый шлем.
+
 ---
 
 ## Плавное следование — `FlashlightLagFollow`

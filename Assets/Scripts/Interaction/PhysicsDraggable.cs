@@ -75,6 +75,16 @@ public class PhysicsDraggable : MonoBehaviour
     /// <summary>Cached Rigidbody reference.</summary>
     public Rigidbody Body { get; private set; }
 
+    /// <summary>Fired by PhysicsGrabber when the player releases this object while dragging it.
+    /// The argument is the camera transform at the moment of release — lets per-object gags
+    /// (e.g. HelmetGag) check where the object was let go.</summary>
+    public event System.Action<Transform> ReleasedByPlayer;
+
+    /// <summary>Called by PhysicsGrabber on release. Wrapped in a method because external code
+    /// cannot invoke a C# event directly.</summary>
+    public void NotifyReleasedByPlayer(Transform cameraTransform) =>
+        ReleasedByPlayer?.Invoke(cameraTransform);
+
     /// <summary>UI hint text displayed while the player hovers over this object.</summary>
     public string DragHint => Localization.Get(LocalizationKeys.InteractDrag);
 

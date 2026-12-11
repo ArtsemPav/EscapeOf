@@ -251,6 +251,8 @@ public class PhysicsGrabber : MonoBehaviour
         _fpsController?.SetSpeedMultiplier(1f);
         _fpsController?.SetPhysicsGrabActive(false);
 
+        _grabbedDraggable.NotifyReleasedByPlayer(cameraTransform);
+
         _grabbedDraggable = null;
         if (CurrentlyGrabbed == rb.GetComponent<PhysicsDraggable>())
             CurrentlyGrabbed = null;

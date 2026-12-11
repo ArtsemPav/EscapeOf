@@ -20415,7 +20415,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1239910244817967180, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_RenderingLayerMask
-      value: 4294967295
+      value: 33554430
       objectReference: {fileID: 0}
     - target: {fileID: 2384499858500058675, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_Name
@@ -20451,19 +20451,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.0000005296329
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.0000005296329
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.7071068
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.7071068
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -20475,7 +20475,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8957453821981905121, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 900
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -20493,6 +20493,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2384499858500058675, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1847991763386955524}
+    - targetCorrespondingSourceObject: {fileID: 2384499858500058675, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 810812439274498111}
   m_SourcePrefab: {fileID: 100100000, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
 --- !u!4 &1733134772053609486 stripped
 Transform:
@@ -20600,6 +20603,56 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RigidbodyStateSaver
   _saveId: drag_helmet_ward3
   _saveVelocities: 0
+--- !u!114 &810812439274498111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4996006918419718876}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54e4650eec79d014fbc75d9d27c77dd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HelmetGag
+  _headHorizontalRadius: 0.4
+  _minHeightAboveCamera: 0.1
+  _wornLocalPosition: {x: 0, y: 0.078, z: -0.061}
+  _wornLocalEulerAngles: {x: 300.115, y: 180, z: 180}
+  _doubleSidedWhenWorn: 1
+  _wearDurationMin: 10
+  _wearDurationMax: 20
+  _fallOffOnCrouch: 1
+  _equipClips:
+  - {fileID: 8300000, guid: 1bfc70c73fb8a184e912763b877e8307, type: 3}
+  - {fileID: 8300000, guid: e2ec9dd3580ceb144b8e11dacf0ad89a, type: 3}
+  _equipVolume: 0.8
+  _equipDuration: 0.35
+  _equipEase:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _blockFlashlightWhileWorn: 1
 --- !u!1001 &7231928548275140105
 PrefabInstance:
   m_ObjectHideFlags: 0
