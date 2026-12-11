@@ -20,6 +20,11 @@ public class HelmetGag : MonoBehaviour
     [Tooltip("The object must be released at least this far ABOVE the camera (camera eye level, metres).")]
     [SerializeField, Min(0f)] private float _minHeightAboveCamera = 0.1f;
 
+    [Tooltip("Seconds after a release during which a helmet flying into the head zone still counts as " +
+             "'putting it on'. Covers the drag-spring lag: while being carried up, the helmet trails " +
+             "behind the camera, so it is usually released just below the head zone and flies into it.")] 
+    [SerializeField, Range(0f, 2f)] private float _catchWindowDuration = 0.75f;
+
     [Header("Worn Behavior")]
     [Tooltip("Position of the helmet relative to the camera while worn (X right, Y up, Z forward). " +
              "Calibrate so the eye sits at the eye-slit level: with the helmet mesh (dome Y -0.22..0.46, " +
@@ -36,7 +41,6 @@ public class HelmetGag : MonoBehaviour
 
     [Tooltip("Min seconds the helmet stays on the head before falling off.")]
     [SerializeField, Min(0.5f)] private float _wearDurationMin = 10f;
-
     [Tooltip("Max seconds the helmet stays on the head before falling off.")]
     [SerializeField, Min(0.5f)] private float _wearDurationMax = 20f;
 
@@ -80,6 +84,7 @@ public class HelmetGag : MonoBehaviour
     private Transform _cameraTransform;
 
     private Coroutine _wearRoutine;
+    private Coroutine _catchRoutine;
     private bool _wasCrouching;
     private uint _flashlightRenderingLayerBits;
     private int _savedFlashlightCullingMask;
@@ -152,6 +157,12 @@ public class HelmetGag : MonoBehaviour
             StopCoroutine(_wearRoutine);
             _wearRoutine = null;
         }
+        IsWorn = false;
+        if (_catchRoutine != null)
+        {
+            StopCoroutine(_catchRoutine);
+            _catchRoutine = null;
+        }
     }
 
 #if UNITY_EDITOR
@@ -181,27 +192,73 @@ public class HelmetGag : MonoBehaviour
     }
 #endif
 
-    /// <summary>Release check: only counts when the object was let go right above the camera — the "putting it on" gesture.</summary>
+    /// <summary>Release check: counts when the object was let go right above the camera ("putting it on"),
+    /// OR when it flies into the head zone shortly after a release — the drag spring makes the helmet
+    /// trail behind the camera while being carried up, so it is usually released just below the head
+    /// zone and lands there a few frames later. Without the catch window the gag misfires and the
+    /// helmet bounces off the player instead of flying on.</summary>
     private void OnReleasedByPlayer(Transform cameraTransform)
     {
         if (_wearRoutine != null) return; // already worn
 
         _cameraTransform = cameraTransform;
         _player = cameraTransform.GetComponentInParent<FPSController>();
-        Vector3 toHelmet = _body.position - cameraTransform.position;
+
+        if (IsInHeadZone())
+        {
+            StartWearing();
+            return;
+        }
+
+        // Near miss: watch the flying helmet for a short window.
+        if (_catchRoutine == null && _catchWindowDuration > 0f)
+            _catchRoutine = StartCoroutine(CatchWindowRoutine());
+    }
+
+    /// <summary>True when the helmet is close enough horizontally and above the camera.</summary>
+    private bool IsInHeadZone()
+    {
+        if (_cameraTransform == null) return false;
+        // While the player is holding the helmet again the spring, not the head, drives it —
+        // the catch must not fire on a helmet that is simply being carried around.
+        if (PhysicsGrabber.CurrentlyGrabbed == _draggable) return false;
+
+        Vector3 toHelmet = _body.position - _cameraTransform.position;
         Vector3 flat = new Vector3(toHelmet.x, 0f, toHelmet.z);
+        return flat.magnitude <= _headHorizontalRadius && toHelmet.y >= _minHeightAboveCamera;
+    }
 
-        bool isClose = flat.magnitude <= _headHorizontalRadius;
-        bool isAbove = toHelmet.y >= _minHeightAboveCamera;
-        if (!isClose || !isAbove) return;
+    /// <summary>Short grace period after a release: if the helmet flies into the head zone
+    /// (or the player ducks under it — lifts the helmet above their eyes), the gag fires.
+    /// Any re-grab cancels the catch, as does the window expiring.</summary>
+    private IEnumerator CatchWindowRoutine()
+    {
+        float elapsed = 0f;
+        while (elapsed < _catchWindowDuration)
+        {
+            elapsed += Time.deltaTime;
 
-        StartWearing();
+            if (IsInHeadZone())
+            {
+                _catchRoutine = null;
+                StartWearing();
+                yield break;
+            }
+
+            yield return null;
+        }
+        _catchRoutine = null;
     }
 
     private void StartWearing()
     {
+        IsWorn = true;
         _wearRoutine = StartCoroutine(WearRoutine());
     }
+
+    /// <summary>True while the helmet is worn — from the moment the equip starts until it falls off.
+    /// Polled by HelmetWornRevealer to show/hide the wall runes.</summary>
+    public bool IsWorn { get; private set; }
 
     /// <summary>Translates the flashlight light's rendering layer mask (light groups) into bits
     /// to strip from the helmet renderer while worn.</summary>
@@ -235,6 +292,7 @@ public class HelmetGag : MonoBehaviour
         }
 
         FallOff();
+        IsWorn = false;
         _wearRoutine = null;
     }
 
