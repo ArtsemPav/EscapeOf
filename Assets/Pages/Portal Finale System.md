@@ -1,4 +1,48 @@
-<!-- version: 1 -->
+<!-- version: 7 -->
+
+## Стиль «Afterlife» (инстанс в `PRF_CoridorFDoor`)
+
+Финальный портал в комнате перестилизован из огненного торнадо в скорбный потусторонний туннель (референс — «Вознесение в Эмпирей» Босха). Все изменения — **оверрайды инстанса** в `PRF_CoridorFDoor/FinalPart/Portal` + отдельные материалы `*_Afterlife`; исходный `PRF_Portal` и оригинальные материалы не тронуты (откат = Revert оверрайдов).
+
+### Иерархия инстанса
+
+```
+FinalPart
+├── Portal [PRF_Portal]   # корень — только Transform (scale X 1.67)
+│   ├── PortalFunnel      # все скрипты портала: Controller, Spawner, FinaleEffects,
+│   │                     #   EnergyParticles, PlayerImpact, MeshGenerator
+│   ├── PortalHaze
+│   ├── PortalLight
+│   ├── PortalRipple
+│   ├── PortalSoulTunnel  # добавлен в инстансе
+│   └── PortalSpillLight  # добавлен в инстансе (интенсивность ведёт PortalLightRays)
+└── PortalLightRays       # добавлен в инстансе, вынесен из Portal
+```
+
+- **Важно:** скрипты портала должны быть только на `PortalFunnel`. На корне `Portal` висели лишние `PortalFinaleEffects` и `PortalPlayerImpact`, добавленные в инстансе, с дефолтными значениями и пустыми материалами. Они удалены: второй `PortalFinaleEffects` в `Awake` строил дублирующий набор ядро/линза/диск/шоквейв/`PortalCoreLight` без материалов, а второй `PortalPlayerImpact` каждый кадр делал рейкасты впустую. Не добавляйте их на корень снова.
+
+### Слои и настройки
+
+- **`PortalSoulTunnel`** (новый дочерний объект): `PortalHazeMesh` (конус r 2.75 → 0.12, h 7) + `M_PortalSoulTunnel` (`Custom/PortalSoulTunnel`) + `PortalTunnelSync`.
+  - Шейдер: premultiplied alpha (`Blend One OneMinusSrcAlpha`) — тёмная пустота скрывает комнату за порталом, поверх эмиссия: туманные кольца, уходящие вглубь (`_Ring*`), дымные вуали (`_Veil*`), мерцающие следы душ, тянущиеся к свету (`_Soul*`), холодный белый свет в горле (`_End*`), медленное «дыхание» (`_Breathing*`). Queue `Transparent+18` — поверх Haze/Ripple, под лентами воронки.
+  - `PortalTunnelSync` копирует `CurrentOpacity` / `Reveal` из `PortalFunnelController` в `_Opacity` / `_Reveal` (MPB) — туннель проявляется и разворачивается вместе с активацией.
+  - **Искажение пространства** (секция Distortion, сильнее к горлу): спиральное закручивание с медленным покачиванием (`_TwistAmount`, `_TwistSway`), domain-warp «марево» (`_WarpStrength`, `_WarpScale`, `_WarpSpeed`), волны, бегущие вглубь (`_WaveAmount`, `_WaveFrequency`, `_WaveSpeed`), хроматическое расслоение колец (`_Chromatic`). Маски устья/пустоты/reveal считаются по неискажённой глубине — край портала не «плывёт».
+  - Рябь у устья (`M_PortalRipple_Afterlife`) усилена до `_RippleStrength 0.07` — комната по краю портала преломляется.
+- **Палитра:** холодная серебристо-синяя вместо оранжевой (воронка, ядро, искры, свет `(0.55, 0.65, 0.95)`, свет ядра `(0.62, 0.72, 1)`).
+- **Темп:** вращение меша 8°/с, скролл 0.12 / 0.35, twist 12°, меньше и медленнее искры/пыль/обломки, heartbeat 0.18.
+- **Отключено:** аккреционный диск (`_diskIntensity = 0`, `_diskSize = 0.01`); летающие обломки (`_debrisRate = 0`, `_maxDebris = 0`); хроматика 0.12, румбл 0.006.
+- **Частицы:** материалы `M_PortalParticle_Afterlife` / `M_PortalDebris_Afterlife` используют мягкую круглую текстуру `Assets/Sprites/particles/T_SoftGlow.png`. Старая `T_Particle1.png` — плотная плитка с непрозрачным фоном, из-за неё частицы выглядели квадратами, а Stretch-искры — прямоугольниками.
+  - **Важно:** материалы на `URP/Particles/Unlit` должны оставаться Transparent + Additive (`_Surface 1`, `_Blend 2`, `_SrcBlend 5`, `_DstBlend 1`, queue 3030, keyword `_SURFACE_TYPE_TRANSPARENT`). Автоматическое обновление материала инструментами может сбросить их в Opaque — тогда частицы снова становятся квадратами. Править такие материалы через инспектор (Surface Type / Blending Mode).
+- **`PortalLightRays`** (`FinalPart/PortalLightRays`, **не** под `Portal`): сноп лучей, начинающийся в проёме арки и расходящийся в комнату — `PortalHazeMesh` (r 1 → 1.7, h 5) + `M_PortalLightRays` (`Custom/PortalLightRays`, additive) + `PortalTunnelSync`.
+  - Размещение: локально `(-11.853, 1.726, 3.651)`, поворот `(0, 0, -90)` (ось конуса → в комнату), масштаб `(1.65, 1.29, 1.15)` — эллиптическое начало ≈ 1.16 × 0.80 м (полуоси), вписано в проём арки (≈ 1.21 × 0.89 м) на её внутренней грани. Вынесен из `Portal`, т.к. у `Portal` неравномерный scale X 1.67 (перекашивает детей), а устье портала стоит ~0.94 м за стеной — конус от устья выходил из стены кольцом вокруг арки.
+  - Если арку/портал двигать — `PortalLightRays` нужно переставить отдельно.
+  - Шейдер: шумовые лучи на окружности (`_RayScale`, `_RaySharpness`, `_FineRays`), медленное мерцание (`_RayDrift`, `_RayRotate`), мягкий старт у устья (`_HeadFade`) и затухание к концу (`_TailFalloff`), мягкое пересечение с полом/стенами по `_CameraDepthTexture` (`_DepthFade`), гашение у камеры (`_NearFadeStart/End`). Появляется на последних ~45% reveal.
+- **`PortalSpillLight`** (Spot, холодный, soft shadows, угол 85°, range 14): заливает комнату светом из портала. Интенсивность ведёт `PortalTunnelSync` на `PortalLightRays` (`_syncedLight`, максимум 6) — 0 до активации.
+- **`PortalTunnelSync`:** общий синхронизатор доп. слоёв — `_Opacity`/`_Reveal` в MPB + опциональный свет (`_syncedLight`, `_syncedLightMaxIntensity`), интенсивность = max × opacity × smoothstep(reveal). Если `_controller` пуст, ищет `PortalFunnelController` в детях родителя (для `PortalLightRays` это `FinalPart`).
+  - `_Opacity` в MPB = `CurrentOpacity` × `Global Opacity` **из материала**: слайдер `Global Opacity` задаёт максимум и правится в инспекторе (в том числе в Play Mode). Свет при этом не зависит от `Global Opacity`. Текущие значения: `M_PortalLightRays` — 0.5 (лучи приглушены на 50%), `M_PortalSoulTunnel` — 1. Альфа `Ray Color` в шейдере лучей не используется (additive) — менять прозрачность ей бесполезно.
+- **Отключено, но оставлено:** обломки (`_debrisRate = 0`, `_maxDebris = 0`, материал `M_PortalDebris_Afterlife` назначен) и аккреционный диск (`_diskIntensity = 0`). Код `PortalEnergyParticles` / `PortalFinaleEffects` общий с исходным `PRF_Portal`, поэтому пустая система обломков и невидимый квад диска всё равно создаются в рантайме. Нагрузка ничтожная; чтобы вернуть эффекты, достаточно поднять значения.
+
+---
 
 ## Обзор
 
@@ -19,14 +63,17 @@ Assets/Scripts/Effects/
 ├── PortalEnergyParticles.cs     — искры, всасываемая пыль/обломки, молнии
 ├── PortalPlayerImpact.cs        — тряска, пост-обработка, вход в портал
 ├── PortalHazeMesh.cs            — процедурный конус-дымка ([ExecuteAlways])
-└── PortalRippleMesh.cs          — процедурный диск «водяной ряби» у горла ([ExecuteAlways])
+├── PortalRippleMesh.cs          — процедурный диск «водяной ряби» у горла ([ExecuteAlways])
+└── PortalTunnelSync.cs          — синхронизация доп. слоёв (туннель, лучи) и света с воронкой
 
 Assets/Shaders/
 ├── PortalFunnel.shader          — ленты воронки (_ScrollSpeed, _Opacity, _TimeOffset, _Reveal)
 ├── PortalCore.shader            — ядро (_GlowIntensity, _RayIntensity, _Ring*)
 ├── PortalAccretionDisk.shader   — аккреционный диск (_InnerRadius, _OuterRadius, _Horizon)
 ├── PortalArc.shader             — молнии (LineRenderer)
-└── PortalHaze.shader            — конус-дымка
+├── PortalHaze.shader            — конус-дымка
+├── PortalSoulTunnel.shader      — туннель «Afterlife» (кольца, души, искажение)
+└── PortalLightRays.shader       — сноп лучей из проёма арки (additive)
 ```
 
 ---
