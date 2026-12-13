@@ -42,6 +42,10 @@ public class SnakeCrawlAmbient : MonoBehaviour
     [SerializeField] private float _minDistance = 0.4f;
     [SerializeField] private float _maxDistance = 10f;
 
+    [Header("Visual")]
+    [Tooltip("Optional snake body shown while the hissing plays (appears with the sound, hides on exit/solve).")]
+    [SerializeField] private SnakeRingVisual _visual;
+
     // ── Constants ─────────────────────────────────────────────────────────────
 
     private const float FullCircle = Mathf.PI * 2f;
@@ -118,12 +122,18 @@ public class SnakeCrawlAmbient : MonoBehaviour
         CreateSnakeSource();
         _crawlRoutine = StartCoroutine(CrawlRoutine());
         _fadeRoutine = StartCoroutine(AudioFades.Volume(_snakeSource, _volume, _fadeInDuration));
+
+        if (_visual != null)
+            _visual.Show();
     }
 
     /// <summary>Fades out and destroys the snake sound. Call when puzzle is exited or solved.</summary>
     private void StopSnake()
     {
         _stopping = true;
+
+        if (_visual != null)
+            _visual.Hide();
 
         if (_startRoutine != null)
         {
@@ -152,6 +162,9 @@ public class SnakeCrawlAmbient : MonoBehaviour
     private void StopSnakeImmediate()
     {
         _stopping = true;
+
+        if (_visual != null)
+            _visual.HideImmediate();
 
         if (_startRoutine != null) StopCoroutine(_startRoutine);
         if (_crawlRoutine != null) StopCoroutine(_crawlRoutine);
