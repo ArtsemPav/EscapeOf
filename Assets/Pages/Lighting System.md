@@ -1,4 +1,4 @@
-<!-- version: 6 -->
+<!-- version: 7 -->
 
 ## Overview
 
@@ -392,6 +392,14 @@ ElectricPanel component
 `EmergencyLamp` is already placed on all 7 room lamps. No manual setup required — the component auto-finds `Point Light` and `LampGlass` in children.
 
 ---
+
+## Shadow distance (PC_RPAsset) — menu shadow pitfall
+
+`m_ShadowDistance` in `Assets/Settings/PC_RPAsset.asset` is the shadow radius **measured from the camera**, not from lights. URP fades shadows to zero as receivers approach this radius, so objects near the camera-distance limit silently lose their shadows even when their lights have `Shadow Type = Soft Shadows`.
+
+Known pitfall (start menu): the mannequin (`/MaidHolder`) sits ~14 m from the menu camera, and its shadow-casting lamp (`Point Light (6)`) ~13 m. When `m_ShadowDistance` was optimized down from 40 to 15 (commits between `8737bbd7` and `574efe9b`, Nov→Dec: `design reworke`, `helmet intrection`, "some light change"), the mannequin landed inside the fade zone and its menu shadow disappeared with no error anywhere. Restoring `m_ShadowDistance: 40` (kept 2048 shadowmap resolution and 2 cascades) brought the shadow back.
+
+**Rule of thumb:** before changing `m_ShadowDistance` for optimization, check the camera→object distance for every visible menu silhouette that relies on realtime shadows. Menu camera `/Main Camera` in `Start.unity` is at `(2.68, 0.48, -2.27)`; keep `m_ShadowDistance` ≥ camera-to-object + ~25% fade margin.
 
 ## ShadowAtlas — recommended setup
 
