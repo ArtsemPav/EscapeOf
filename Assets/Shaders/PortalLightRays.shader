@@ -57,6 +57,10 @@ Shader "Custom/PortalLightRays"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             #define TAU 6.28318530718
+            // Guards against 0/0 and pow(negative) — both yield NaN, which Bloom
+            // amplifies into a flickering full-screen flash.
+            #define NAN_GUARD_EPSILON 0.0001
+            #define MAX_RAY_STRENGTH 8.0
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
@@ -138,22 +142,26 @@ Shader "Custom/PortalLightRays"
                 // Sampling depends only weakly on 'along' so streaks stay straight and radial.
                 float broad = gradientNoise(circle * _RayScale + float2(t * _RayDrift, along * 0.35));
                 float fine  = gradientNoise(circle * _RayScale * 3.3 + float2(-t * _RayDrift * 1.7, 11.0 + along * 0.6));
-                float rays = pow(broad, _RaySharpness) * 1.6 + pow(fine, _RaySharpness * 1.5) * _FineRays;
+                // Gradient noise can slightly overshoot [0,1]; pow(negative) returns NaN
+                float rays = pow(saturate(broad), _RaySharpness) * 1.6
+                           + pow(saturate(fine), _RaySharpness * 1.5) * _FineRays;
 
                 // Length: soft start at the mouth, long falloff into the room
-                float head = smoothstep(0.0, _HeadFade, along);
+                float head = smoothstep(0.0, max(_HeadFade, NAN_GUARD_EPSILON), along);
                 float tail = pow(saturate(1.0 - along), _TailFalloff);
 
                 // Silhouette boost: grazing views read as a dense volume of light
-                float3 viewDir = normalize(GetCameraPositionWS() - IN.positionWS);
-                float ndotv = abs(dot(normalize(IN.normalWS), viewDir));
-                float edge = lerp(1.0, pow(1.0 - ndotv, _EdgePower) * 1.6, _EdgeAmount);
+                float3 toCamera = GetCameraPositionWS() - IN.positionWS;
+                float3 viewDir = toCamera * rsqrt(max(dot(toCamera, toCamera), NAN_GUARD_EPSILON));
+                float3 normalWS = IN.normalWS * rsqrt(max(dot(IN.normalWS, IN.normalWS), NAN_GUARD_EPSILON));
+                float ndotv = saturate(abs(dot(normalWS, viewDir)));
+                float edge = lerp(1.0, pow(saturate(1.0 - ndotv), _EdgePower) * 1.6, _EdgeAmount);
 
                 // Soft intersection with floor/walls
-                float2 screenUV = IN.screenPos.xy / IN.screenPos.w;
+                float2 screenUV = IN.screenPos.xy / max(IN.screenPos.w, NAN_GUARD_EPSILON);
                 float sceneDepth = LinearEyeDepth(SampleSceneDepth(screenUV), _ZBufferParams);
                 float fragDepth = LinearEyeDepth(IN.positionCS.z, _ZBufferParams);
-                float depthFade = saturate((sceneDepth - fragDepth) / _DepthFade);
+                float depthFade = saturate((sceneDepth - fragDepth) / max(_DepthFade, NAN_GUARD_EPSILON));
 
                 // Fade when the camera walks into the shafts
                 float camDistance = distance(GetCameraPositionWS(), IN.positionWS);
@@ -161,6 +169,7 @@ Shader "Custom/PortalLightRays"
 
                 float reveal = smoothstep(0.55, 1.0, _Reveal);
                 float strength = rays * head * tail * edge * depthFade * nearFade * reveal * _Opacity * _Intensity;
+                strength = clamp(strength, 0.0, MAX_RAY_STRENGTH);
                 return half4(_Color.rgb * strength, 1.0);
             }
             ENDHLSL

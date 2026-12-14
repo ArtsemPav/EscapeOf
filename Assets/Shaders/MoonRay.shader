@@ -37,6 +37,10 @@ Shader "Custom/MoonRay"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            // Minimum smoothstep band width. smoothstep(a, a, x) divides by zero and
+            // returns NaN, which Bloom then spreads into a full-screen flash.
+            #define MIN_FADE_WIDTH 0.0001
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _FadePower;
@@ -77,47 +81,55 @@ Shader "Custom/MoonRay"
             half4 frag(Varyings input) : SV_Target
             {
                 // Choose UV axis: V (default) or U
-                float coord = _UseU > 0.5 ? input.uv.x : input.uv.y;
+                float coord = saturate(_UseU > 0.5 ? input.uv.x : input.uv.y);
+
+                // Clamp every fade band so a zero material value can never produce 0/0
+                float edgeSoftness = max(_EdgeSoftness, MIN_FADE_WIDTH);
+                float fadeStart    = max(_FadeStart,    MIN_FADE_WIDTH);
+                float headFade     = max(_HeadFade,     MIN_FADE_WIDTH);
+                float tailFade     = max(_TailFade,     MIN_FADE_WIDTH);
+                float topFadeH     = max(_TopFadeH,     MIN_FADE_WIDTH);
+                float sideFade     = max(_SideFade,     MIN_FADE_WIDTH);
 
                 // Invert so the ray starts visible and fades to transparent at the end
                 float fadeCoord = 1.0 - coord;
 
                 // Smoothstep for soft edge at the start of the fade
-                float edge = smoothstep(0.0, _EdgeSoftness, fadeCoord);
+                float edge = smoothstep(0.0, edgeSoftness, fadeCoord);
 
-                // Power curve for the main falloff
-                float alpha = saturate(pow(fadeCoord, _FadePower));
+                // Power curve for the main falloff (base kept non-negative for pow)
+                float alpha = saturate(pow(max(fadeCoord, 0.0), _FadePower));
 
                 // Combine edge softness with power fade
                 alpha *= edge;
 
                 // Apply start offset — keep full opacity near the source
-                float startMask = smoothstep(0.0, _FadeStart, coord);
+                float startMask = smoothstep(0.0, fadeStart, coord);
                 alpha = lerp(1.0, alpha, startMask);
 
                 // Head fade — transparent at the very top of the ray,
                 // ramping in over the first _HeadFade fraction of its length
-                float headMask = smoothstep(0.0, _HeadFade, coord);
+                float headMask = smoothstep(0.0, headFade, coord);
                 alpha *= headMask;
 
                 // Tail fade — mirror of the head: fade out to fully transparent
                 // over the last _TailFade fraction of the ray length
-                float tailMask = 1.0 - smoothstep(1.0 - _TailFade, 1.0, coord);
+                float tailMask = 1.0 - smoothstep(1.0 - tailFade, 1.0, coord);
                 alpha *= tailMask;
 
                 // World-space top cutoff — rays vanish as they approach the glass plane,
                 // regardless of quad length or particle drift
-                float topMask = 1.0 - smoothstep(_TopY - _TopFadeH, _TopY, input.worldPos.y);
+                float topMask = 1.0 - smoothstep(_TopY - topFadeH, _TopY, input.worldPos.y);
                 alpha *= topMask;
 
                 // Side fade — soft fade to transparent along both side edges of the ray
-                float widthCoord = _UseU > 0.5 ? input.uv.y : input.uv.x;
-                float sideMask = smoothstep(0.0, _SideFade, widthCoord)
-                               * smoothstep(1.0, 1.0 - _SideFade, widthCoord);
+                float widthCoord = saturate(_UseU > 0.5 ? input.uv.y : input.uv.x);
+                float sideMask = smoothstep(0.0, sideFade, widthCoord)
+                               * (1.0 - smoothstep(1.0 - sideFade, 1.0, widthCoord));
                 alpha *= sideMask;
 
                 half3 rgb = _Color.rgb;
-                alpha *= _Color.a;
+                alpha = saturate(alpha * _Color.a);
 
                 // Apply fog
                 rgb = MixFog(rgb, input.fogFactor);
