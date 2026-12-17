@@ -77,7 +77,7 @@ namespace Escape.Core {
         }
 
         /// <summary>A solved puzzle resets the idle timer and restores the default track.</summary>
-        private void OnPuzzleSolved() {
+        private void OnPuzzleSolved(string puzzleId) {
             RegisterProgress();
         }
 

@@ -194,6 +194,24 @@ public class MainMenuController : MonoBehaviour
         if (ScreenFader.Instance != null) ScreenFader.Instance.FadeOut();
     }
 
+    [Header("Achievements")]
+    [Tooltip("Full-screen achievements panel (same canvas). Shown by the Achievements button.")]
+    [SerializeField] private AchievementsScreenUI _achievementsScreen;
+
+    /// <summary>Opens the achievements screen (wired to Btn_Achievements onClick).</summary>
+    public void OnAchievements()
+    {
+        if (_inputLocked) return;
+
+        if (_achievementsScreen == null)
+        {
+            Debug.LogWarning("MainMenuController: Achievements screen is not assigned.", this);
+            return;
+        }
+
+        _achievementsScreen.Open();
+    }
+
     /// <summary>Opens the settings panel and hides the main menu block.</summary>
     public void OnSettings()
     {

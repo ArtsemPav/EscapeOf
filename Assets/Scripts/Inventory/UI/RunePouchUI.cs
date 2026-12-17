@@ -6,23 +6,19 @@ using UnityEngine.UI;
 /// Controls the rune pouch icon visibility and hover tooltip.
 /// The pouch appears in the inventory panel once at least one rune has been collected.
 /// Hovering shows collected / remaining rune counts via <see cref="ItemTooltip"/>.
-/// When all runes are collected, the icon swaps to the master emblem and the tooltip reads "Мастер рун".
 /// </summary>
 public class RunePouchUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     public static RunePouchUI Instance { get; private set; }
 
-    // Tooltip titles use localization keys with these original strings as fallbacks.
+    // Tooltip title uses a localization key with the original string as fallback.
 
     [Header("Icons")]
     [Tooltip("Sprite shown while runes are still being collected.")]
     [SerializeField] private Sprite pouchIcon;
-    [Tooltip("Sprite shown when all runes have been collected.")]
-    [SerializeField] private Sprite masterIcon;
 
     private RectTransform _rectTransform;
     private Image _image;
-    private bool _allRunesCollected;
 
     private void Awake()
     {
@@ -50,13 +46,12 @@ public class RunePouchUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         }
     }
 
-    /// <summary>Shows the pouch when at least one rune has been collected, swaps icon when all are collected.</summary>
+    /// <summary>Shows the pouch when at least one rune has been collected.</summary>
     private void UpdateVisibility()
     {
         if (InventorySystem.Instance == null) return;
 
         int collected = InventorySystem.Instance.CollectedRuneCount;
-        int total = InventorySystem.Instance.TotalRuneCount;
 
         if (collected <= 0)
         {
@@ -66,32 +61,19 @@ public class RunePouchUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
         gameObject.SetActive(true);
 
-        _allRunesCollected = total > 0 && collected >= total;
-
         if (_image != null)
-            _image.sprite = _allRunesCollected && masterIcon != null ? masterIcon : pouchIcon;
+            _image.sprite = pouchIcon;
     }
 
-    /// <summary>Shows the localized rune pouch or master-rune tooltip on pointer entry.</summary>
+    /// <summary>Shows the localized rune pouch tooltip with progress on pointer entry.</summary>
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (InventorySystem.Instance == null) return;
 
-        string title;
-        string description;
-
-        if (_allRunesCollected)
-        {
-            title = Localization.Get(LocalizationKeys.TooltipRuneMaster);
-            description = "";
-        }
-        else
-        {
-            title = Localization.Get(LocalizationKeys.TooltipRunePouch);
-            int collected = InventorySystem.Instance.CollectedRuneCount;
-            int total = InventorySystem.Instance.TotalRuneCount;
-            description = $"Собрано: {collected} / {total}";
-        }
+        string title = Localization.Get(LocalizationKeys.TooltipRunePouch);
+        int collected = InventorySystem.Instance.CollectedRuneCount;
+        int total = InventorySystem.Instance.TotalRuneCount;
+        string description = $"Собрано: {collected} / {total}";
 
         ItemTooltip.Instance?.Show(title, description, eventData.position);
     }

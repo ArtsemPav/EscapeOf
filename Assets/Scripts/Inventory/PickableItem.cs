@@ -25,6 +25,10 @@ public class PickableItem : MonoBehaviour, IInteractable, ISaveable
     /// <summary>Raised when the item is picked up (before the object is destroyed).</summary>
     public event Action OnPickedUp;
 
+    /// <summary>Raised once per pickup, from NotifyPickedUp on any PickableItem —
+    /// lets session-wide trackers (achievements) subscribe without enumerating items.</summary>
+    public static event Action AnyItemPickedUp;
+
     // ── Shimmer ───────────────────────────────────────────────────────────────
 
     private ParticleSystem _shimmerPS;
@@ -156,6 +160,7 @@ public class PickableItem : MonoBehaviour, IInteractable, ISaveable
     {
         _collected = true;
         OnPickedUp?.Invoke();
+        AnyItemPickedUp?.Invoke();
         SaveManager.Instance?.Save();
     }
 

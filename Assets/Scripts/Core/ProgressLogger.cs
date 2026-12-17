@@ -45,9 +45,11 @@ public class ProgressLogger : MonoBehaviour
     private Thread _writerThread;
     private readonly StringBuilder _lineBuffer = new(256);
 
-    /// <summary>Raised whenever the player solves a puzzle (any SaveId). Systems that track
-    /// gameplay progress (e.g. the idle music cue) subscribe here instead of string matching.</summary>
-    public static event Action PuzzleSolved;
+    /// <summary>Raised whenever the player solves a puzzle. Carries the puzzle's SaveId
+    /// (the same id ProgressLogger logs with "puzzle_solved"). Systems that track
+    /// gameplay progress (idle music cue, achievements) subscribe here instead of
+    /// string matching.</summary>
+    public static event Action<string> PuzzleSolved;
 
     private RoomVisibilityManager _trackedRoomManager;
     private InventorySystem _trackedInventory;
@@ -222,7 +224,7 @@ public class ProgressLogger : MonoBehaviour
             Instance.Write(eventName, detail);
 
         if (eventName == PuzzleSolvedEventName)
-            PuzzleSolved?.Invoke();
+            PuzzleSolved?.Invoke(detail);
     }
 
     private const string PuzzleSolvedEventName = "puzzle_solved";

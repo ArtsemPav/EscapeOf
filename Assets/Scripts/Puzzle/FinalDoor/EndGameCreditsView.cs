@@ -15,6 +15,11 @@ public class EndGameCreditsView : MonoBehaviour
 {
     public static EndGameCreditsView Instance { get; private set; }
 
+    /// <summary>Raised when the end-game credits start (the player finished the game) —
+    /// session-independent trackers (achievements) subscribe to it. Fires before the
+    /// DontDestroyOnLoad singletons are destroyed and the save is wiped.</summary>
+    public static event System.Action GameFinished;
+
     [Header("Canvas")]
     [Tooltip("CanvasGroup on this canvas used for the fade-in.")]
     [SerializeField] private CanvasGroup _canvasGroup;
@@ -134,6 +139,9 @@ public class EndGameCreditsView : MonoBehaviour
         }
         _canvasGroup.alpha = 1f;
         _canvasGroup.blocksRaycasts = true;
+
+        // The game is finished — fire before the singletons die and the save is wiped.
+        GameFinished?.Invoke();
 
         // 2. Play the authored entries, one at a time.
         if (_creditsLabel != null)

@@ -50,6 +50,8 @@ public class RoomVisibilityManager : MonoBehaviour
 
         Instance = this;
         _allRooms = FindObjectsByType<RoomController>(FindObjectsSortMode.None);
+        if (_staticInstanceIsNewest || DiscoveredRoomCount == 0)
+            DiscoveredRoomCount = _allRooms != null ? _allRooms.Length : 0;
         _player = FindFirstObjectByType<FPSController>();
         _allTriggers.AddRange(FindObjectsByType<RoomTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None));
 
@@ -199,6 +201,19 @@ public class RoomVisibilityManager : MonoBehaviour
 
     /// <summary>Room name reported by the last CurrentRoomChanged event.</summary>
     public string CurrentRoomName { get; private set; }
+
+    /// <summary>Total distinct RoomController rooms discovered in the scene (0 before discovery).</summary>
+    public static int DiscoveredRoomCount { get; private set; }
+
+    /// <summary>Resets the discovered room count (fresh scene load starts from zero).</summary>
+    private RoomVisibilityManager()
+    {
+        DiscoveredRoomCount = 0;
+        _staticInstanceIsNewest = true;
+    }
+
+    /// <summary>True while the newest instance owns the static count (Awake ran after a domain keep-alive).</summary>
+    private static bool _staticInstanceIsNewest;
 
     /// <summary>
     /// Returns the tracked player's world position, or Vector3.zero when the

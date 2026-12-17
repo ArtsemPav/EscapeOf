@@ -110,7 +110,6 @@ public static class LocalizationKeys
 
     // ── UI: tooltips ────────────────────────────────────────────────────────
     public const string TooltipRunePouch = "ui.tooltip.rune_pouch";
-    public const string TooltipRuneMaster = "ui.tooltip.rune_master";
 
     // ── UI: code lock ───────────────────────────────────────────────────────
     public const string CodeLockSuccess = "ui.codelock.success";
@@ -140,6 +139,22 @@ public static class LocalizationKeys
     public const string JournalCategoryBuravCat = "journal.category.BuravCat";
     public const string JournalCategoryBarretCat = "journal.category.BarretCat";
     public const string JournalCategoryEilerCat = "journal.category.EilerCat";
+
+    // ── UI: achievements ────────────────────────────────────────────────────
+    public const string AchievementButton = "ui.achievement.button";
+    public const string AchievementScreenTitle = "ui.achievement.screen_title";
+    public const string AchievementStartedToast = "ui.achievement.started_toast";
+    public const string AchievementUnlockedToast = "ui.achievement.unlocked_toast";
+    public const string AchievementUnlockedLabel = "ui.achievement.unlocked_label";
+    public const string AchievementProgressFormat = "ui.achievement.progress_format";
+    public const string AchievementResetButton = "ui.achievement.reset_button";
+    public const string AchievementResetConfirmText = "ui.achievement.reset_confirm_text";
+    public const string AchievementResetConfirmAccept = "ui.achievement.reset_confirm_accept";
+    public const string AchievementResetConfirmCancel = "ui.achievement.reset_confirm_cancel";
+    public const string AchievementBackButton = "ui.achievement.back_button";
+
+    /// <summary>Prefix for achievement titles: achievement.&lt;id&gt;.title.</summary>
+    public const string AchievementTitlePrefix = "achievement.";
 
     // ── Chemical synthesis puzzle ───────────────────────────────────────────
     public const string SynthesisCentrifugeTitle = "puzzle.synthesis.centrifuge_title";
