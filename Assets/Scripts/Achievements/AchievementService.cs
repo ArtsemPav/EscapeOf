@@ -51,7 +51,29 @@ public static class AchievementService
                     _definitions.Add(definition);
 
         EnsureLoaded();
+        PruneUnlockedIds();
         ReevaluateAll(saveIfChanged: false);
+    }
+
+    /// <summary>Removes ids from _unlocked (and the saved file) that no longer exist in
+    /// the catalog — leftovers from renamed achievements or hand-edited JSON. Without
+    /// this, a "X of N unlocked" counter or a future relay to platform achievements
+    /// would count phantom ids forever.</summary>
+    private static void PruneUnlockedIds()
+    {
+        if (_unlocked.Count == 0) return;
+
+        var knownIds = new HashSet<string>();
+        foreach (var definition in _definitions)
+            knownIds.Add(definition.Id);
+
+        int before = _unlocked.Count;
+        _unlocked.RemoveWhere(id => !knownIds.Contains(id));
+        if (_unlocked.Count == before) return;
+
+        Debug.LogWarning($"[Achievements] Pruned {before - _unlocked.Count} unlocked id(s) missing from the catalog.");
+        _state.unlockedIds = new List<string>(_unlocked).ToArray();
+        Save();
     }
 
     // ── Query API (UI) ───────────────────────────────────────────────────────
@@ -198,8 +220,20 @@ public static class AchievementService
             }
         }
 
-        if (_state == null || _state.version != CurrentVersion)
+        if (_state == null)
             _state = CreateFreshState();
+
+        if (_state.version != CurrentVersion)
+        {
+            // Never wipe progress on a version mismatch: fields added since the old
+            // file deserialize to their defaults, and unknown ones are dropped by
+            // JsonUtility itself — the counters stay meaningful after a migration.
+            // The catalog re-evaluates everything on the next registration, so
+            // unlockedIds from the older format still unlock their achievements.
+            Debug.LogWarning($"[Achievements] Save file version {_state.version} != {CurrentVersion} — keeping progress and upgrading in place.");
+            _state.version = CurrentVersion;
+            Save();
+        }
 
         RebuildLookups();
     }

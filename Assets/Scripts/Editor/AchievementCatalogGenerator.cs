@@ -47,9 +47,22 @@ public static class AchievementCatalogGenerator
             AssetDatabase.CreateAsset(asset, path);
 
             // Serialized fields are private — set them through SerializedObject.
+            // enumValueIndex is the position in the enum's NAME list, not the enum
+            // value — it breaks if someone reorders CounterType. Resolve the index
+            // from the name so the generated asset always carries the intended type.
             var so = new SerializedObject(asset);
             so.FindProperty("_id").stringValue = entry.id;
-            so.FindProperty("_counterType").enumValueIndex = (int)entry.type;
+            var counterTypeProperty = so.FindProperty("_counterType");
+            string[] counterTypeNames = counterTypeProperty.enumNames;
+            int typeIndex = System.Array.IndexOf(counterTypeNames, entry.type.ToString());
+            if (typeIndex < 0)
+            {
+                Debug.LogError($"[Achievements] CounterType '{entry.type}' not found in the enum — asset {entry.id} left at its default type.");
+            }
+            else
+            {
+                counterTypeProperty.enumValueIndex = typeIndex;
+            }
             if (entry.target > 0) so.FindProperty("_target").intValue = entry.target;
             if (entry.requiredIds != null)
             {

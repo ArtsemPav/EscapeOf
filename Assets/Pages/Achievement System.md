@@ -1,4 +1,4 @@
-<!-- version: 19 -->
+<!-- version: 20 -->
 
 # Система достижений
 
@@ -22,7 +22,7 @@
 
 ## Каталог (2 ачивки)
 
-Ассеты `AchievementDefinition` в `Assets/Data/Resources/Achievements/`. Создаются/дополняются редакторским меню **Tools → Escape → Generate Achievements** (`AchievementCatalogGenerator`): недостающие ассеты создаются, ручные правки и существующие файлы не затираются. Каталог легко расширить: добавить строку в таблицу `Catalog` генератора и переводы в `Ru.asset`/`En.asset`.
+Ассеты `AchievementDefinition` в `Assets/Data/Resources/Achievements/`. Создаются/дополняются редакторским меню **Tools → Escape → Generate Achievements** (`AchievementCatalogGenerator`): недостающие ассеты создаются, ручные правки и существующие файлы не затираются. Тип счётчика в генераторе резолвится по **имени** enum, а не по индексу — переупорядочивание `CounterType` не ломает генерацию. Каталог легко расширить: добавить строку в таблицу `Catalog` генератора и переводы в `Ru.asset`/`En.asset`. После правок PuzzlesSet-ссылок прогонять **Tools → Escape → Validate Achievements**.
 
 
 | ID            | Условие                    | Тип счётчика     |
@@ -36,9 +36,11 @@
 ## Скрипты (`Assets/Scripts/Achievements/`)
 
 - `**AchievementDefinition.cs**` — ScriptableObject: `_id` (стабильный, менять нельзя), `_counterType`, `_target`, `_requiredPuzzleIds` (для `PuzzlesSet`), `_icon`. Иконка может быть пустой — UI скрывает её.
-- `**AchievementService.cs**` — статический: `RegisterDefinitions` (каталог из Resources), `ReportPuzzleSolved/ReportDoorOpened/ReportItemPickedUp/ReportRunesCollected/ReportRoomVisited/ReportGameFinished`, `GetProgress(def, out target)`, `IsUnlocked/IsStarted`, `ResetAll()`. События: `Unlocked`, `StateChanged`. Типы счётчиков покрывают будущие ачивки (паззлы X из N, предметы, комнаты, финал) — сейчас задействованы `DoorsOpened` и `RunesCollected` (хранит максимум виденного значения — руны не исчезают).
+- `**AchievementService.cs**` — статический: `RegisterDefinitions` (каталог из Resources; при регистрации вычищает из `_unlocked` ID, отсутствующие в каталоге — фантомы от переименований и рукопашного JSON), `ReportPuzzleSolved/ReportDoorOpened/ReportItemPickedUp/ReportRunesCollected/ReportRoomVisited/ReportGameFinished`, `GetProgress(def, out target)`, `IsUnlocked/IsStarted`, `ResetAll()`. События: `Unlocked`, `StateChanged`. Типы счётчиков покрывают будущие ачивки (паззлы X из N, предметы, комнаты, финал) — сейчас задействованы `DoorsOpened` и `RunesCollected` (хранит максимум виденного значения — руны не исчезают).
+  **Миграция версии файла**: при несовпадении `version` прогресс НЕ стирается — файл апгрейдится in place (`EnsureLoaded` пишет warning и сохраняет с новой версией). Новые поля JsonUtility десериализует дефолтами, неизвестные отбрасывает сам — counters остаются осмысленными. Вайп только для битого/отсутствующего файла.
 - `**AchievementTracker.cs**` — MonoBehaviour на объекте `GameManager` (Game-сцена), `[DefaultExecutionOrder(-9)]`. Подписывает сервис на источники (включая инстансное `InventorySystem.OnRunesChanged`) и регистрирует каталог (`AchievementCatalog.EnsureRegistered()`).
-- `**AchievementCatalog.cs**` — ленивая загрузка каталога из Resources (`Achievements`); меню вызывает сам, трекер — тоже.
+- `**AchievementCatalog.cs**` — ленивая загрузка каталога из Resources (`Achievements`); меню вызывает сам, трекер — тоже. Плюс Editor-хелпер `EnsureCatalogLoadedForValidation` (без записи в сервис).
+- **Editor/**: `AchievementCatalogGenerator` (см. выше) и `AchievementValidator` — **Tools → Escape → Validate Achievements**: собирает все известные puzzle SaveId (сериализованные `_saveId` из .unity/.prefab + литералы из `Log("puzzle_solved", "...")` в исходниках) и проверяет, что каждый ID из `RequiredPuzzleIds` PuzzlesSet-ачивок реально существует — опечатка иначе делает ачивку молча недостижимой (UI показывает 2/3 навсегда). Запускать после добавления/правки PuzzlesSet-ачивок.
 - **UI/**: `AchievementsScreenUI` (полный экран, построение списка, сброс с диалогом), `AchievementListItemUI` (строка; список всегда показывает **все** ачивки, три состояния:
 1. **Объявлена** (прогресса нет): иконка `BaseIcon` (спрайт `base` — медаль со знаком вопроса; если не задан — обычная иконка с тёмной полупрозрачной тонировкой `_declaredIconColor`), серые заголовок и описание, прогресс `0/Y`.
 2. **В процессе** (`IsStarted`: прогресс > 0, не получена): иконка `StartedIcon` (серая версия арта, у `rune_master` это `runMasterGrey`; если не задана — обычная иконка с серой тонировкой `_startedIconColor`), серые тексты, прогресс `X/Y`.
