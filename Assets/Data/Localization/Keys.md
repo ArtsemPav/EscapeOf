@@ -156,6 +156,12 @@
 | `world.uv.room5` | Я искала путь среди развилок, забыв о корнях | UVText (1), PRF_Room5 (LocalizedTMP) |
 | `world.uv.room6` | Прежняя форма исчезает. Жизнь принимает новую | UVText (1), PRF_Room6 (LocalizedTMP) |
 | `world.uv.room4` | Лишь трое в этой комнате говорят правду. | UVText (1), PRF_Room4 (LocalizedTMP) |
+| `world.uv.room7.1` | Собери шесть судеб | UVText (1), Room 7 Puzzle (LocalizedTMP) |
+| `world.uv.room7.2` | Приготовь «Грань» | UVText (2), Room 7 Puzzle (LocalizedTMP) |
+| `world.uv.room7.3` | Спустись под дом спящих | UVText (3), Room 7 Puzzle (LocalizedTMP) |
+| `world.uv.room7.4` | Там скрытое станет явным | UVText (4), Room 7 Puzzle (LocalizedTMP) |
+| `world.uv.room7.5` | Узнай нас в иных обличьях | UVText (5), Room 7 Puzzle (LocalizedTMP) |
+| `world.uv.room7.6` | Верни каждому своё место | UVText (6), Room 7 Puzzle (LocalizedTMP) |
 | `world.notes.clock` | Нужно найти время... Установи правильное время... | Content, Paperclock.prefab (LocalizedTMP) |
 | `world.chem.centrifuge_ready` / `world.chem.awaiting_sample` | Готова / Ожидание образца | Экраны центрифуги и анализатора (LocalizedTMP) |
 
