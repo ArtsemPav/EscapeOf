@@ -1,6 +1,7 @@
 // Procedural snake skin for a torus "snake body" (SM_SnakeRing).
 // - Overlapping shingle scales (head-side scale lies on top of the tail-side one)
-// - Per-scale tint variation, soft albino patches, dark grimy gaps
+// - Per-scale tint/brightness/gloss/tilt variation, rare yellowed scales, soft albino patches, dark grimy gaps
+// - Pearl (iridescent) sheen at grazing angles, warmer duller belly (object-space -Y)
 // - Height-derived normals, gap occlusion, glossy scales
 // - Object-space lateral undulation (integer wave count keeps the ring seamless)
 // - Screen-space dithered fade (_Fade) for appear/disappear without transparency sorting
@@ -15,6 +16,20 @@ Shader "Custom/SnakeScales"
         _PatchColor ("Patch Color", Color) = (0.86, 0.79, 0.60, 1)
         _PatchStrength ("Patch Strength", Range(0, 1)) = 0.45
         _PatchFrequency ("Patch Count Along Ring (integer)", Float) = 18
+
+        [Header(Per Scale Variation)]
+        _ScaleBrightnessVariation ("Brightness Variation", Range(0, 0.5)) = 0.16
+        _ScaleGlossVariation ("Gloss Variation", Range(0, 0.6)) = 0.3
+        _ScaleTiltVariation ("Tilt Variation (light catch)", Range(0, 1.5)) = 0.55
+        _OddScaleColor ("Odd Scale Color", Color) = (0.80, 0.72, 0.55, 1)
+        _OddScaleChance ("Odd Scale Chance", Range(0, 0.3)) = 0.07
+
+        [Header(Pearl And Belly)]
+        _IridescenceStrength ("Pearl Sheen Strength", Range(0, 1)) = 0.3
+        _IridescenceScale ("Pearl Hue Spread", Range(0.2, 4)) = 1.4
+        _BellyColor ("Belly Color", Color) = (0.90, 0.83, 0.66, 1)
+        _BellyStrength ("Belly Strength", Range(0, 1)) = 0.6
+        _BellySmoothnessScale ("Belly Smoothness Multiplier", Range(0, 1)) = 0.6
 
         [Header(Scales)]
         _ScalesAlong ("Scales Along Ring (even integer)", Float) = 290
@@ -40,6 +55,13 @@ Shader "Custom/SnakeScales"
         _WaveCount ("Waves Per Ring (integer)", Float) = 7
         _WaveSpeed ("Wave Speed (0 = body slides through static bends)", Float) = 0
 
+        [Header(Pulse)]
+        _PulseAmplitude ("Swell Amplitude (object units)", Float) = 0.012
+        _PulseCount ("Pulses Per Ring (integer)", Float) = 5
+        _PulseSpeed ("Pulse Speed (radians per second)", Float) = 1.2
+        _PulseScaleSpread ("Scale Spread On Swell", Range(0, 0.4)) = 0.14
+        _PulseTiltShift ("Highlight Shift On Swell", Range(0, 1.5)) = 0.6
+
         [Header(Fade)]
         _Fade ("Fade (dithered)", Range(0, 1)) = 1
     }
@@ -64,6 +86,16 @@ Shader "Custom/SnakeScales"
             half4 _PatchColor;
             float _PatchStrength;
             float _PatchFrequency;
+            float _ScaleBrightnessVariation;
+            float _ScaleGlossVariation;
+            float _ScaleTiltVariation;
+            half4 _OddScaleColor;
+            float _OddScaleChance;
+            float _IridescenceStrength;
+            float _IridescenceScale;
+            half4 _BellyColor;
+            float _BellyStrength;
+            float _BellySmoothnessScale;
             float _ScalesAlong;
             float _ScalesAround;
             float _ScaleWidth;
@@ -80,20 +112,38 @@ Shader "Custom/SnakeScales"
             float _WaveAmplitude;
             float _WaveCount;
             float _WaveSpeed;
+            float _PulseAmplitude;
+            float _PulseCount;
+            float _PulseSpeed;
+            float _PulseScaleSpread;
+            float _PulseTiltShift;
             float _Fade;
         CBUFFER_END
 
         static const float TWO_PI_CONST = 6.28318530718;
         static const float FULLY_VISIBLE_THRESHOLD = 0.999;
         static const float NORMAL_SAMPLE_OFFSET = 0.035; // in scale units
+        static const float BREATH_SPEED_RATIO = 0.23;    // slow whole-body breathing relative to the travelling pulse
+        static const float BREATH_WEIGHT = 0.3;
 
-        // Lateral (radial, in the ring plane) body undulation. Integer wave count keeps it seamless.
-        float3 ApplyUndulation(float3 positionOS)
+        // 0..1 swell amount: a muscle wave travelling along the ring plus slow breathing. Integer count keeps it seamless.
+        float PulseValue(float3 positionOS)
         {
+            float ringAngle = atan2(positionOS.z, positionOS.x);
+            float travellingWave = 0.5 + 0.5 * sin(ringAngle * round(_PulseCount) - _Time.y * _PulseSpeed);
+            float breath = 0.5 + 0.5 * sin(_Time.y * _PulseSpeed * BREATH_SPEED_RATIO);
+            return lerp(travellingWave * travellingWave, breath, BREATH_WEIGHT);
+        }
+
+        // Lateral (radial, in the ring plane) body undulation plus swelling along the normal.
+        float3 ApplyUndulation(float3 positionOS, float3 normalOS)
+        {
+            float pulse = PulseValue(positionOS);
             float ringAngle = atan2(positionOS.z, positionOS.x);
             float2 radialDirection = normalize(positionOS.xz + float2(1e-5, 0));
             float offset = _WaveAmplitude * sin(ringAngle * round(_WaveCount) + _Time.y * _WaveSpeed);
             positionOS.xz += radialDirection * offset;
+            positionOS += normalOS * (_PulseAmplitude * pulse);
             return positionOS;
         }
 
@@ -157,9 +207,15 @@ Shader "Custom/SnakeScales"
                 float  fogFactor   : TEXCOORD3;
                 float3 tangentWS   : TEXCOORD4;
                 float3 bitangentWS : TEXCOORD5;
+                float  normalOSY   : TEXCOORD6; // -1 = belly (ring lies in the XZ plane), +1 = back
+                float  pulse       : TEXCOORD7; // 0..1 swell amount
             };
 
             static const float FRONT_ROUNDNESS = 2.2;
+            static const float TILT_NORMAL_SCALE = 0.35;
+            static const float BELLY_BLEND_START = 0.1;
+            static const float BELLY_BLEND_END = -0.7;
+            static const float BACK_BRIGHTNESS_BOOST = 0.04;
             static const float DOME_BEVEL = 0.45;
 
             struct ScaleSample
@@ -206,7 +262,8 @@ Shader "Custom/SnakeScales"
             }
 
             // Staggered shingle scales. Columns are iterated tail -> head so head-side scales win (lie on top).
-            ScaleSample EvaluateScales(float2 scaleSpace)
+            // widthScale < 1 narrows scales when the skin is stretched, exposing more interstitial skin.
+            ScaleSample EvaluateScales(float2 scaleSpace, float widthScale)
             {
                 ScaleSample result;
                 result.height = 0;
@@ -214,6 +271,7 @@ Shader "Custom/SnakeScales"
                 result.cellId = float2(0, 0);
 
                 float halfLength = _ScaleLength * 0.5;
+                float scaleWidth = _ScaleWidth * widthScale;
                 float baseColumn = floor(scaleSpace.x);
 
                 [unroll]
@@ -229,7 +287,7 @@ Shader "Custom/SnakeScales"
                         // Scale root sits near the column line, the free edge extends towards the tail (-x).
                         float2 center = float2(column - halfLength + 0.25, centerRow + rowOffset + stagger);
                         float2 delta = scaleSpace - center;
-                        float2 normalizedDelta = abs(delta) / float2(halfLength, _ScaleWidth);
+                        float2 normalizedDelta = abs(delta) / float2(halfLength, scaleWidth);
                         // Rounded front (hidden under the previous scale), pointed free edge towards the tail.
                         float roundness = delta.x > 0.0 ? FRONT_ROUNDNESS : _ScaleRoundness;
                         float shape = pow(pow(normalizedDelta.x, roundness) + pow(normalizedDelta.y, roundness),
@@ -241,7 +299,7 @@ Shader "Custom/SnakeScales"
                             float dome = smoothstep(0.0, DOME_BEVEL, inside);
                             // Free (tail-side) edge is lifted -> visible step onto the scale underneath.
                             float tilt = 0.55 + 0.45 * saturate(0.5 - delta.x / _ScaleLength);
-                            float keel = 0.12 * saturate(1.0 - abs(delta.y) / (_ScaleWidth * 0.18)) * inside;
+                            float keel = 0.12 * saturate(1.0 - abs(delta.y) / (scaleWidth * 0.18)) * inside;
 
                             result.height = dome * tilt + keel;
                             result.coverage = smoothstep(0.0, _GapWidth, inside);
@@ -255,7 +313,7 @@ Shader "Custom/SnakeScales"
             Varyings vert(Attributes input)
             {
                 Varyings output = (Varyings)0;
-                float3 positionOS = ApplyUndulation(input.positionOS.xyz);
+                float3 positionOS = ApplyUndulation(input.positionOS.xyz, input.normalOS);
 
                 VertexPositionInputs positionInputs = GetVertexPositionInputs(positionOS);
                 VertexNormalInputs normalInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
@@ -266,6 +324,8 @@ Shader "Custom/SnakeScales"
                 output.tangentWS   = normalInputs.tangentWS;
                 output.bitangentWS = normalInputs.bitangentWS;
                 output.uv          = input.uv;
+                output.normalOSY   = input.normalOS.y;
+                output.pulse       = PulseValue(input.positionOS.xyz);
                 output.fogFactor   = ComputeFogFactor(positionInputs.positionCS.z);
                 return output;
             }
@@ -280,25 +340,45 @@ Shader "Custom/SnakeScales"
                 float2 offsetU = float2(NORMAL_SAMPLE_OFFSET / cellsPerU, 0);
                 float2 offsetV = float2(0, NORMAL_SAMPLE_OFFSET / cellsPerV);
 
-                ScaleSample center = EvaluateScales(UVToScaleSpace(input.uv));
-                float heightU = EvaluateScales(UVToScaleSpace(input.uv + offsetU)).height;
-                float heightV = EvaluateScales(UVToScaleSpace(input.uv + offsetV)).height;
+                // Stretched skin (swell) narrows the scales a little, so the pattern breathes without changing.
+                float widthScale = 1.0 - input.pulse * _PulseScaleSpread;
+                ScaleSample center = EvaluateScales(UVToScaleSpace(input.uv), widthScale);
+                float heightU = EvaluateScales(UVToScaleSpace(input.uv + offsetU), widthScale).height;
+                float heightV = EvaluateScales(UVToScaleSpace(input.uv + offsetV), widthScale).height;
+
+                // ── Per-scale random values (bound to the skin, so they crawl with it) ──
+                float along = round(_ScalesAlong);
+                float around = round(_ScalesAround);
+                float2 wrappedCell = float2(fmod(center.cellId.x + along * 8.0, along),
+                                            fmod(center.cellId.y + around * 8.0, around));
+                float scaleRandom = Hash21(wrappedCell);
+                float brightnessRandom = Hash21(wrappedCell + 17.0);
+                float glossRandom = Hash21(wrappedCell + 41.0);
+                float oddRandom = Hash21(wrappedCell + 73.0);
+                float2 tiltRandom = float2(Hash21(wrappedCell + 101.0), Hash21(wrappedCell + 137.0)) * 2.0 - 1.0;
 
                 float gradientU = (heightU - center.height) / NORMAL_SAMPLE_OFFSET;
                 float gradientV = (heightV - center.height) / NORMAL_SAMPLE_OFFSET;
-                float3 normalTS = normalize(float3(-gradientU * _NormalStrength * 0.15,
-                                                   -gradientV * _NormalStrength * 0.15, 1.0));
+                // Each scale is slightly rotated on its own -> highlights break up scale by scale instead of one hose-like streak.
+                // Swelling lifts scales differently -> highlights drift from scale to scale as the pulse passes.
+                float2 pulseTilt = tiltRandom.yx * input.pulse * _PulseTiltShift;
+                float2 scaleTilt = (tiltRandom + pulseTilt) * _ScaleTiltVariation * TILT_NORMAL_SCALE * center.coverage;
+                float3 normalTS = normalize(float3(-gradientU * _NormalStrength * 0.15 + scaleTilt.x,
+                                                   -gradientV * _NormalStrength * 0.15 + scaleTilt.y, 1.0));
 
                 float3x3 tangentToWorld = float3x3(input.tangentWS, input.bitangentWS, input.normalWS);
                 float3 normalWS = NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, tangentToWorld));
 
                 // ── Albedo ──
-                float along = round(_ScalesAlong);
-                float2 wrappedCell = float2(fmod(center.cellId.x + along * 8.0, along), center.cellId.y);
-                float scaleRandom = Hash21(wrappedCell);
-
                 half3 scaleColor = lerp(_BaseColor.rgb, _TintColor.rgb, scaleRandom * 0.55);
-                scaleColor *= lerp(0.94, 1.04, Hash21(wrappedCell + 17.0));
+                scaleColor *= 1.0 + (brightnessRandom * 2.0 - 1.0) * _ScaleBrightnessVariation;
+                // Rare individually yellowed scales.
+                scaleColor = lerp(scaleColor, _OddScaleColor.rgb, step(oddRandom, _OddScaleChance) * 0.8);
+
+                // Belly (normal pointing down) is warmer and duller, the back is slightly whiter.
+                float bellyMask = smoothstep(BELLY_BLEND_START, BELLY_BLEND_END, input.normalOSY) * _BellyStrength;
+                scaleColor = lerp(scaleColor, scaleColor * _BellyColor.rgb, bellyMask);
+                scaleColor *= 1.0 + BACK_BRIGHTNESS_BOOST * saturate(input.normalOSY);
 
                 float2 ringUV = _SwapUV > 0.5 ? input.uv.yx : input.uv.xy;
                 ringUV.x = frac(ringUV.x - CrawlOffset() * (_FlipDirection > 0.5 ? -1.0 : 1.0));
@@ -310,15 +390,25 @@ Shader "Custom/SnakeScales"
                 // Slightly darker towards the edges of each scale, brighter crown.
                 scaleColor *= lerp(0.85, 1.0, saturate(center.height));
 
+                // Pearl sheen: hue shifts with viewing angle and per scale, strongest at grazing angles.
+                float3 viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                float fresnel = pow(1.0 - saturate(dot(normalWS, viewDirectionWS)), 3.0);
+                float huePhase = fresnel * _IridescenceScale + scaleRandom * 0.35;
+                half3 pearlTint = 0.5 + 0.5 * cos(TWO_PI_CONST * (huePhase + float3(0.0, 0.33, 0.67)));
+                pearlTint = lerp(half3(1, 1, 1), pearlTint * 0.5 + 0.6, fresnel * _IridescenceStrength);
+                scaleColor *= pearlTint;
+
                 half3 albedo = lerp(_GapColor.rgb, scaleColor, center.coverage);
-                float smoothness = lerp(_GapSmoothness, _ScaleSmoothness, center.coverage);
+                float scaleSmoothness = saturate(_ScaleSmoothness + (glossRandom * 2.0 - 1.0) * _ScaleGlossVariation);
+                scaleSmoothness *= lerp(1.0, _BellySmoothnessScale, bellyMask);
+                float smoothness = lerp(_GapSmoothness, scaleSmoothness, center.coverage);
                 float occlusion = lerp(1.0 - _GapOcclusion, 1.0, saturate(center.coverage * 0.6 + center.height * 0.4));
 
                 // ── Lighting ──
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
                 inputData.normalWS = normalWS;
-                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                inputData.viewDirectionWS = viewDirectionWS;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
                 inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 #else
@@ -371,7 +461,7 @@ Shader "Custom/SnakeScales"
             Varyings ShadowVert(Attributes input)
             {
                 Varyings output;
-                float3 positionWS = TransformObjectToWorld(ApplyUndulation(input.positionOS.xyz));
+                float3 positionWS = TransformObjectToWorld(ApplyUndulation(input.positionOS.xyz, input.normalOS));
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 lightDirectionWS = normalize(_LightPosition - positionWS);
@@ -409,13 +499,13 @@ Shader "Custom/SnakeScales"
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
 
-            struct Attributes { float4 positionOS : POSITION; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings   { float4 positionHCS : SV_POSITION; };
 
             Varyings DepthVert(Attributes input)
             {
                 Varyings output;
-                output.positionHCS = TransformObjectToHClip(ApplyUndulation(input.positionOS.xyz));
+                output.positionHCS = TransformObjectToHClip(ApplyUndulation(input.positionOS.xyz, input.normalOS));
                 return output;
             }
 
@@ -445,7 +535,7 @@ Shader "Custom/SnakeScales"
             Varyings DepthNormalsVert(Attributes input)
             {
                 Varyings output;
-                output.positionHCS = TransformObjectToHClip(ApplyUndulation(input.positionOS.xyz));
+                output.positionHCS = TransformObjectToHClip(ApplyUndulation(input.positionOS.xyz, input.normalOS));
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 return output;
             }

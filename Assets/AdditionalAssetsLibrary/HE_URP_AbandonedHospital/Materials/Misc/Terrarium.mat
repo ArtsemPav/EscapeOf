@@ -23,23 +23,23 @@ Material:
   m_Name: Terrarium
   m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
   m_Parent: {fileID: 2100000, guid: 5ebb9e9f161f9d647880341c90da7cbc, type: 2}
-  m_ModifiedSerializedProperties: 0
+  m_ModifiedSerializedProperties: 18
   m_ValidKeywords:
   - _ALPHAPREMULTIPLY_ON
-  - _METALLICSPECGLOSSMAP
   - _NORMALMAP
+  - _SPECULAR_SETUP
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3000
   stringTagMap:
     RenderType: Transparent
   disabledShaderPasses:
+  - MOTIONVECTORS
   - DepthOnly
   - SHADOWCASTER
-  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -63,9 +63,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.01
-    - _Smoothness: 1
+    - _DstBlend: 10
+    - _DstBlendAlpha: 10
+    - _Smoothness: 0.12
+    - _Surface: 1
+    - _WorkflowMode: 0
+    - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 0.52156866}
-    - _Color: {r: 1, g: 1, b: 1, a: 0.52156866}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 0.3764706}
+    - _Color: {r: 1, g: 1, b: 1, a: 0.3764706}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
