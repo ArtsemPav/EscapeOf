@@ -39,8 +39,29 @@ public class AchievementDefinition : ScriptableObject
 
     [SerializeField] private Sprite _icon;
 
-    /// <summary>Stable identifier — also the localization key root and the persistence key. Never change after release.</summary>
-    public string Id => _id;
+    [Tooltip("Icon while the achievement has been announced but has no progress yet. " +
+             "Fall back to _icon when not set (then _startedIconColor tints it grey instead).")]
+    [SerializeField] private Sprite _baseIcon;
+
+    [Tooltip("Grey version of the icon while the achievement is in progress (some progress, not complete). " +
+             "Fall back to _icon tinted with _startedIconColor when not set.")]
+    [SerializeField] private Sprite _startedIcon;
+
+    [Tooltip("Hides the title and description until the achievement is unlocked — for spoiler achievements. " +
+             "The list shows the hidden_title / hidden_description localization keys instead.")]
+    [SerializeField] private bool _spoilerHidden;
+
+    /// <summary>Full-color icon of a fully collected achievement.</summary>
+    public Sprite Icon => _icon;
+
+    /// <summary>Icon of a declared achievement with no progress yet (null → Icon tinted grey).</summary>
+    public Sprite BaseIcon => _baseIcon;
+
+    /// <summary>Grey icon of an in-progress achievement (null → Icon tinted grey).</summary>
+    public Sprite StartedIcon => _startedIcon;
+
+    /// <summary>True when the title/description contain spoilers and must stay hidden until unlocked.</summary>
+    public bool SpoilerHidden => _spoilerHidden;
 
     public CounterType Type => _counterType;
 
@@ -48,7 +69,8 @@ public class AchievementDefinition : ScriptableObject
 
     public string[] RequiredPuzzleIds => _requiredPuzzleIds;
 
-    public Sprite Icon => _icon;
+    /// <summary>Stable identifier — also the localization key root and the persistence key. Never change after release.</summary>
+    public string Id => _id;
 
     public string TitleKey => $"achievement.{_id}.title";
 

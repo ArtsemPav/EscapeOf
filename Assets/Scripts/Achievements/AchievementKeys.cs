@@ -4,9 +4,10 @@ public static class AchievementKeys
 {
     public const string Button = "ui.achievement.button";
     public const string ScreenTitle = "ui.achievement.screen_title";
-    public const string StartedToast = "ui.achievement.started_toast";
     public const string UnlockedToast = "ui.achievement.unlocked_toast";
     public const string UnlockedLabel = "ui.achievement.unlocked_label";
+    public const string HiddenTitle = "ui.achievement.hidden_title";
+    public const string HiddenDescription = "ui.achievement.hidden_description";
     public const string ProgressFormat = "ui.achievement.progress_format";
     public const string ResetButton = "ui.achievement.reset_button";
     public const string ResetConfirmText = "ui.achievement.reset_confirm_text";

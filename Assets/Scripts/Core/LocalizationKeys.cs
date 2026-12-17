@@ -143,7 +143,6 @@ public static class LocalizationKeys
     // ── UI: achievements ────────────────────────────────────────────────────
     public const string AchievementButton = "ui.achievement.button";
     public const string AchievementScreenTitle = "ui.achievement.screen_title";
-    public const string AchievementStartedToast = "ui.achievement.started_toast";
     public const string AchievementUnlockedToast = "ui.achievement.unlocked_toast";
     public const string AchievementUnlockedLabel = "ui.achievement.unlocked_label";
     public const string AchievementProgressFormat = "ui.achievement.progress_format";

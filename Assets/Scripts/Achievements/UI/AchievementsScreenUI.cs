@@ -5,9 +5,9 @@ using UnityEngine.UI;
 /// <summary>
 /// Full-screen achievements list. Builds one row per AchievementDefinition
 /// (icon, title, description, progress/status) into a vertical layout under a
-/// scroll rect, refreshes on AchievementService.StateChanged, and wipes all
-/// achievement progress behind a confirmation dialog (achievements survive
-/// New Game on purpose, so the reset is explicit). One panel instance exists in
+/// scroll rect, refreshes on AchievementService.StateChanged, and (Editor /
+/// Development builds only) wipes all achievement progress behind a confirmation
+/// dialog — in release builds the reset button is hidden. One panel instance exists in
 /// each scene's Canvas; open/close go through the shared UIManager panel counter.
 /// </summary>
 public class AchievementsScreenUI : MonoBehaviour
@@ -18,6 +18,7 @@ public class AchievementsScreenUI : MonoBehaviour
 
     [Header("Buttons")]
     [SerializeField] private Button _backButton;
+    [Tooltip("Debug-only: hidden at runtime outside the Editor and Development builds.")]
     [SerializeField] private Button _resetButton;
 
     [Header("Reset Confirmation")]
@@ -31,10 +32,35 @@ public class AchievementsScreenUI : MonoBehaviour
     private readonly List<AchievementListItemUI> _items = new();
     private bool _isListDirty = true;
 
+    // True only when Open() went through UIManager.OpenPanel — Close() must then
+    // call ClosePanel to keep the shared panel counter balanced. A panel shown by a
+    // plain SetActive (pause-menu sub-page) must not touch the counter on close.
+    private bool _isOpenedThroughUIManager;
+
+    /// <summary>The reset button is a debugging tool: players never get it, only the
+    /// Editor and Development builds do (same rule as DebugButtonsBlocker).</summary>
+    private static bool IsResetAllowed
+    {
+        get
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            return true;
+#else
+            return false;
+#endif
+        }
+    }
+
     private void Awake()
     {
         if (_backButton != null) _backButton.onClick.AddListener(Close);
-        if (_resetButton != null) _resetButton.onClick.AddListener(OnResetClicked);
+
+        if (_resetButton != null)
+        {
+            if (IsResetAllowed) _resetButton.onClick.AddListener(OnResetClicked);
+            else _resetButton.gameObject.SetActive(false);
+        }
+
         if (_resetConfirmDialog != null) _resetConfirmDialog.Confirmed += OnResetConfirmed;
     }
 
@@ -51,31 +77,43 @@ public class AchievementsScreenUI : MonoBehaviour
         AchievementCatalog.EnsureRegistered();
 
         AchievementService.StateChanged += OnStateChanged;
+
+        // The confirmation may have been left open when the screen was closed.
+        if (_resetConfirmDialog != null) _resetConfirmDialog.Hide();
+
         RebuildList();
         if (_menuRootToHide != null) _menuRootToHide.SetActive(false);
     }
+
     private void OnDisable()
     {
         AchievementService.StateChanged -= OnStateChanged;
-        if (UIManager.Instance == null) RestoreMenuRoot();
+        RestoreMenuRoot();
     }
 
-    /// <summary>Opens the screen through the shared panel counter (cursor, input lock).</summary>
+    /// <summary>Opens the screen through the shared panel counter (cursor, input lock)
+    /// when a UIManager exists; plain activation in the start menu.</summary>
     public void Open()
     {
-        // The start menu has no UIManager and no player — plain activation there.
-        if (UIManager.Instance != null) UIManager.Instance.OpenPanel(gameObject);
+        if (gameObject.activeSelf) return;
+
+        _isOpenedThroughUIManager = UIManager.Instance != null;
+        if (_isOpenedThroughUIManager) UIManager.Instance.OpenPanel(gameObject);
         else gameObject.SetActive(true);
     }
 
-    /// <summary>Closes the screen and returns to the menu underneath.</summary>
+    /// <summary>Closes the screen symmetrically to how it was opened and returns to
+    /// the menu underneath (OnDisable restores the hidden menu root).</summary>
     public void Close()
     {
-        if (UIManager.Instance != null) UIManager.Instance.ClosePanel(gameObject);
+        if (!gameObject.activeSelf) return;
 
-        // In the start menu the menu root is restored here; in the pause menu
-        // OnDisable does it (ClosePanel deactivates this object right away).
-        if (!UIManager.Instance) RestoreMenuRoot();
+        if (_isOpenedThroughUIManager && UIManager.Instance != null)
+            UIManager.Instance.ClosePanel(gameObject);
+        else
+            gameObject.SetActive(false);
+
+        _isOpenedThroughUIManager = false;
     }
 
     private void RestoreMenuRoot()
@@ -117,6 +155,8 @@ public class AchievementsScreenUI : MonoBehaviour
 
     private void OnResetClicked()
     {
+        if (!IsResetAllowed) return;
+
         if (_resetConfirmDialog != null)
         {
             _resetConfirmDialog.Show();
@@ -127,6 +167,8 @@ public class AchievementsScreenUI : MonoBehaviour
 
     private void OnResetConfirmed()
     {
+        if (!IsResetAllowed) return;
+
         AchievementService.ResetAll();
         RebuildList();
     }

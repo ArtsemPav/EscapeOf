@@ -11,20 +11,16 @@ using UnityEngine;
 ///
 /// Pure static class (same pattern as SaveManager's static API): no scene objects,
 /// works in the start menu and in gameplay. Game systems report progress through the
-/// Report* methods (wired by AchievementTracker); UI subscribes to Started / Unlocked /
+/// Report* methods (wired by AchievementTracker); UI subscribes to Unlocked /
 /// StateChanged. The achievement catalog comes from AchievementDefinition assets under
 /// any Resources folder at "Achievements", registered by the tracker at startup.
 ///
-/// "Started" is derived state (progress &gt; 0 and not unlocked) and is not stored; the
-/// corresponding toast fires only for progress earned in the current session.
+/// "Started" is derived state (progress &gt; 0 and not unlocked) and is not stored.
 /// </summary>
 public static class AchievementService
 {
     private const string FileName = "achievements.json";
     private const int CurrentVersion = 1;
-
-    /// <summary>Raised when an achievement receives its first progress in this session (progress 0 → 1).</summary>
-    public static event Action<AchievementDefinition> Started;
 
     /// <summary>Raised when an achievement reaches its target.</summary>
     public static event Action<AchievementDefinition> Unlocked;
@@ -37,8 +33,6 @@ public static class AchievementService
     private static readonly HashSet<string> _unlocked = new();
     private static readonly HashSet<string> _solvedPuzzles = new();
     private static readonly HashSet<string> _visitedRooms = new();
-    private static readonly HashSet<string> _startedAnnounced = new();
-    private static int _roomTarget = -1;
     private static bool _loaded;
 
     /// <summary>Registered achievement catalog (set by AchievementTracker at startup).</summary>
@@ -123,21 +117,23 @@ public static class AchievementService
     }
 
     /// <summary>Reports a visited room. <paramref name="totalRooms"/> is the room count
-    /// discovered in the scene — it becomes the completion target for RoomsVisited achievements.</summary>
+    /// discovered in the scene — it becomes the completion target for RoomsVisited
+    /// achievements and is persisted, so the menu screen shows the real target too.</summary>
     public static void ReportRoomVisited(string roomName, int totalRooms)
     {
         EnsureLoaded();
-        if (totalRooms > _roomTarget) _roomTarget = totalRooms;
-        if (string.IsNullOrEmpty(roomName) || !_visitedRooms.Add(roomName) || _roomTarget <= 0)
-        {
-            // Before the room count is discovered the target is unknown — the
-            // visit is recorded, but the achievement must not unlock early.
-            if (_visitedRooms.Count > 0 && _roomTarget > 0)
-                ReevaluateAll(saveIfChanged: true);
-            return;
-        }
-        _state.visitedRooms = new List<string>(_visitedRooms).ToArray();
-        ReevaluateAll(saveIfChanged: true);
+
+        // The latest discovered count wins (not the maximum): if rooms are removed
+        // in a later build, an old larger target would make the achievement unreachable.
+        bool isTargetChanged = totalRooms > 0 && totalRooms != _state.roomTarget;
+        if (isTargetChanged) _state.roomTarget = totalRooms;
+
+        // Every visit is persisted, even before the room count is known.
+        bool isNewRoom = !string.IsNullOrEmpty(roomName) && _visitedRooms.Add(roomName);
+        if (isNewRoom) _state.visitedRooms = new List<string>(_visitedRooms).ToArray();
+
+        if (isNewRoom || isTargetChanged)
+            ReevaluateAll(saveIfChanged: true);
     }
 
     public static void ReportGameFinished()
@@ -157,8 +153,6 @@ public static class AchievementService
     {
         _state = CreateFreshState();
         RebuildLookups();
-        _startedAnnounced.Clear();
-        _roomTarget = -1;
 
         string path = GetFilePath();
         try
@@ -170,6 +164,7 @@ public static class AchievementService
             Debug.LogWarning($"[Achievements] Failed to delete {path}: {e.Message}");
         }
 
+        Debug.Log("[Achievements] All achievement progress has been reset.");
         StateChanged?.Invoke();
     }
 
@@ -207,12 +202,6 @@ public static class AchievementService
             _state = CreateFreshState();
 
         RebuildLookups();
-
-        // Achievements already in progress when this session started must not fire
-        // the "started" toast again on their next increment.
-        foreach (var definition in _definitions)
-            if (GetProgress(definition) > 0 && !_unlocked.Contains(definition.Id))
-                _startedAnnounced.Add(definition.Id);
     }
 
     /// <summary>Rebuilds the lookup sets after a load or reset (JsonUtility fills arrays, not sets).</summary>
@@ -249,10 +238,14 @@ public static class AchievementService
         if (definition == null) return 1;
         if (definition.Type == AchievementDefinition.CounterType.PuzzlesSet)
             return Mathf.Max(1, definition.RequiredPuzzleIds.Length);
-        if (definition.Type == AchievementDefinition.CounterType.RoomsVisited && _roomTarget > 0)
-            return _roomTarget;
+        if (definition.Type == AchievementDefinition.CounterType.RoomsVisited && IsRoomTargetKnown)
+            return _state.roomTarget;
         return Mathf.Max(1, definition.Target);
     }
+
+    /// <summary>The room count is discovered only in the Game scene; until then a
+    /// RoomsVisited achievement must not unlock against the placeholder target.</summary>
+    private static bool IsRoomTargetKnown => _state.roomTarget > 0;
 
     private static int CountSolvedFromSet(AchievementDefinition definition)
     {
@@ -262,7 +255,7 @@ public static class AchievementService
         return count;
     }
 
-    /// <summary>Recomputes every achievement and fires Started/Unlocked. Saving is cheap
+    /// <summary>Recomputes every achievement and fires Unlocked. Saving is cheap
     /// (a few hundred bytes) and synchronous — progress must never be lost to a crash.</summary>
     private static void ReevaluateAll(bool saveIfChanged)
     {
@@ -281,7 +274,8 @@ public static class AchievementService
         int progress = GetProgress(definition);
         if (progress <= 0) return false;
 
-        if (progress >= GetTarget(definition))
+        bool canUnlock = definition.Type != AchievementDefinition.CounterType.RoomsVisited || IsRoomTargetKnown;
+        if (canUnlock && progress >= GetTarget(definition))
         {
             _unlocked.Add(definition.Id);
             _state.unlockedIds = new List<string>(_unlocked).ToArray();
@@ -289,11 +283,6 @@ public static class AchievementService
             return true;
         }
 
-        if (!_startedAnnounced.Contains(definition.Id))
-        {
-            _startedAnnounced.Add(definition.Id);
-            Started?.Invoke(definition);
-        }
         return false;
     }
 
@@ -320,6 +309,8 @@ public static class AchievementService
         public int doorsOpened;
         public int runesCollected;
         public string[] visitedRooms = Array.Empty<string>();
+        // Added without a version bump: older files deserialize it as 0 ("unknown").
+        public int roomTarget;
         public bool gameFinished;
     }
 }
