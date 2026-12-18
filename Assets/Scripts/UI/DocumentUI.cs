@@ -442,6 +442,7 @@ public class DocumentUI : MonoBehaviour
     /// </summary>
     private void ApplyLocalizedPageText(int index)
     {
+        if (!LocalizationSettings.NotesLocalizationEnabled) return;
         if (_documentData == null || string.IsNullOrEmpty(_documentData.localizationPrefix)) return;
 
         string prefix = $"{_documentData.localizationPrefix}.page{index}";

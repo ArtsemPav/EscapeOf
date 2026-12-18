@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 4182960130155038}
   - component: {fileID: 33075750728885886}
   - component: {fileID: 23457393242424066}
-  - component: {fileID: 6684345043216920554}
   - component: {fileID: 6321214578454832908}
   - component: {fileID: 5684033542123657546}
+  - component: {fileID: 4021304754879882263}
   m_Layer: 0
   m_Name: Pillow
   m_TagString: Untagged
@@ -93,27 +93,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &6684345043216920554
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1284733586385132}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.71366787, y: 0.107961975, z: 0.44055292}
-  m_Center: {x: -0.00000047683716, y: 0.054594513, z: 0.008219978}
 --- !u!54 &6321214578454832908
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -153,7 +132,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 63751595b1adfcd4c8009efbec8d5e7b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsDraggable
-  dragHint: "\u0422\u044F\u043D\u0443\u0442\u044C"
   preventTipping: 1
   _maxDragDistance: 0
   _holdDistance: 0
@@ -172,3 +150,25 @@ MonoBehaviour:
   _ghostMayThrow: 1
   _fallReturnDepth: 10
   _fallReturnLift: 0.5
+--- !u!64 &4021304754879882263
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1284733586385132}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4b97ed26bdc498444becc4ce7bc69eaf, type: 3}

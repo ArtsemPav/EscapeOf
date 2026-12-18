@@ -122,6 +122,13 @@ public class DevPanelController : MonoBehaviour
         Log($"Player teleported to {_cachedSpawnPosition}.");
     }
 
+    /// <summary>Toggles note/book page localization (note.* keys) on or off.</summary>
+    private void ToggleNotesLocalization()
+    {
+        LocalizationSettings.NotesLocalizationEnabled = !LocalizationSettings.NotesLocalizationEnabled;
+        Log($"Notes localization: {(LocalizationSettings.NotesLocalizationEnabled ? "ON" : "OFF")}");
+    }
+
     /// <summary>Teleports the player to the PointFDoor marker found in the scene (including inactive rooms).</summary>
     private void TeleportToPointFDoor()
     {
@@ -537,6 +544,7 @@ public class DevPanelController : MonoBehaviour
 
         CreateGameButton(parent, "Show Credits", ShowCredits);
 
+        CreateGameButton(parent, "Toggle Notes Localization", ToggleNotesLocalization);
         CreateGameButton(parent, "Quit Game", () =>
         {
             Log("Quitting game...");

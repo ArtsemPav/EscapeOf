@@ -446,7 +446,8 @@ public class JournalUI : MonoBehaviour
     /// </summary>
     private static void ApplyLocalizedPageText(DocumentData data, GameObject page, int pageIndex)
     {
-        if (data == null || string.IsNullOrEmpty(data.localizationPrefix)) return;
+        if (!LocalizationSettings.NotesLocalizationEnabled
+            || data == null || string.IsNullOrEmpty(data.localizationPrefix)) return;
 
         string pageKey = $"note.{data.localizationPrefix}.page{pageIndex}";
         TMP_Text[] texts = page.GetComponentsInChildren<TMP_Text>(true);

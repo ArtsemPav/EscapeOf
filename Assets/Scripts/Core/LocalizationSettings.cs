@@ -16,6 +16,10 @@ public static class LocalizationSettings
     /// <summary>Raised after the language changes so localized UI can refresh.</summary>
     public static event Action LanguageChanged;
 
+    /// <summary>Master switch for note/book page localization (note.* keys).
+    /// When false, documents always show their baked text; tables stay intact.</summary>
+    public static bool NotesLocalizationEnabled = true;
+
     /// <summary>The saved language, or <see cref="DefaultLanguage"/> when unset.</summary>
     public static Language Current =>
         (Language)PlayerPrefs.GetInt(LanguagePref, (int)DefaultLanguage);
