@@ -32,6 +32,7 @@ public static class AchievementService
     private static AchievementSaveData _state;
     private static readonly HashSet<string> _unlocked = new();
     private static readonly HashSet<string> _solvedPuzzles = new();
+    private static readonly HashSet<string> _openedDoors = new();
     private static readonly HashSet<string> _visitedRooms = new();
     private static bool _loaded;
 
@@ -112,10 +113,17 @@ public static class AchievementService
         ReevaluateAll(saveIfChanged: true);
     }
 
-    public static void ReportDoorOpened()
+    /// <summary>Reports an opened door. <paramref name="doorSaveId"/> is the door's
+    /// SaveId (the same one saved into slot files); DoorsSet achievements count
+    /// only the specific doors listed in their definitions — all other doors are
+    /// ignored.</summary>
+    public static void ReportDoorOpened(string doorSaveId)
     {
         EnsureLoaded();
-        _state.doorsOpened++;
+        if (string.IsNullOrEmpty(doorSaveId) || !_openedDoors.Add(doorSaveId))
+            return;
+
+        _state.openedDoorIds = new List<string>(_openedDoors).ToArray();
         ReevaluateAll(saveIfChanged: true);
     }
 
@@ -199,6 +207,7 @@ public static class AchievementService
         version = CurrentVersion,
         unlockedIds = Array.Empty<string>(),
         solvedPuzzleIds = Array.Empty<string>(),
+        openedDoorIds = Array.Empty<string>(),
         visitedRooms = Array.Empty<string>()
     };
 
@@ -247,6 +256,9 @@ public static class AchievementService
         _solvedPuzzles.Clear();
         foreach (string id in _state.solvedPuzzleIds) _solvedPuzzles.Add(id);
 
+        _openedDoors.Clear();
+        foreach (string id in _state.openedDoorIds) _openedDoors.Add(id);
+
         _visitedRooms.Clear();
         foreach (string room in _state.visitedRooms) _visitedRooms.Add(room);
     }
@@ -258,9 +270,9 @@ public static class AchievementService
         {
             AchievementDefinition.CounterType.PuzzlesDistinct => _state.puzzlesSolved,
             AchievementDefinition.CounterType.PuzzlesSet => CountSolvedFromSet(definition),
+            AchievementDefinition.CounterType.DoorsSet => CountOpenedFromSet(definition),
             AchievementDefinition.CounterType.ItemsPicked => _state.itemsPicked,
             AchievementDefinition.CounterType.RoomsVisited => _visitedRooms.Count,
-            AchievementDefinition.CounterType.DoorsOpened => _state.doorsOpened,
             AchievementDefinition.CounterType.RunesCollected => _state.runesCollected,
             AchievementDefinition.CounterType.GameFinished => _state.gameFinished ? 1 : 0,
             _ => 0
@@ -272,6 +284,8 @@ public static class AchievementService
         if (definition == null) return 1;
         if (definition.Type == AchievementDefinition.CounterType.PuzzlesSet)
             return Mathf.Max(1, definition.RequiredPuzzleIds.Length);
+        if (definition.Type == AchievementDefinition.CounterType.DoorsSet)
+            return Mathf.Max(1, definition.RequiredDoorIds.Length);
         if (definition.Type == AchievementDefinition.CounterType.RoomsVisited && IsRoomTargetKnown)
             return _state.roomTarget;
         return Mathf.Max(1, definition.Target);
@@ -286,6 +300,14 @@ public static class AchievementService
         int count = 0;
         foreach (string puzzleId in definition.RequiredPuzzleIds)
             if (_solvedPuzzles.Contains(puzzleId)) count++;
+        return count;
+    }
+
+    private static int CountOpenedFromSet(AchievementDefinition definition)
+    {
+        int count = 0;
+        foreach (string doorId in definition.RequiredDoorIds)
+            if (_openedDoors.Contains(doorId)) count++;
         return count;
     }
 
@@ -339,8 +361,9 @@ public static class AchievementService
         public string[] unlockedIds = Array.Empty<string>();
         public int puzzlesSolved;
         public string[] solvedPuzzleIds = Array.Empty<string>();
+        // Added without a version bump: older files deserialize it as an empty array.
+        public string[] openedDoorIds = Array.Empty<string>();
         public int itemsPicked;
-        public int doorsOpened;
         public int runesCollected;
         public string[] visitedRooms = Array.Empty<string>();
         // Added without a version bump: older files deserialize it as 0 ("unknown").

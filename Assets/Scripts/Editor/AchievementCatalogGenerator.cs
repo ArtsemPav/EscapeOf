@@ -15,12 +15,11 @@ public static class AchievementCatalogGenerator
 {
     private const string AssetsFolder = "Assets/Data/Resources/Achievements";
 
-    private static readonly (string id, AchievementDefinition.CounterType type, int target, string[] requiredIds)[] Catalog =
+    private static readonly (string id, AchievementDefinition.CounterType type, int target, string[] requiredIds, string[] requiredDoorIds)[] Catalog =
     {
-        ("first_door",  AchievementDefinition.CounterType.DoorsOpened,    1,  null),
-        ("rune_master", AchievementDefinition.CounterType.RunesCollected, 24, null),
+        ("first_door",  AchievementDefinition.CounterType.DoorsSet,        1,  null, new[] { "door_room7_main" }),
+        ("rune_master", AchievementDefinition.CounterType.RunesCollected, 24, null, null),
     };
-
     [MenuItem("Tools/Escape/Generate Achievements")]
     private static void Generate()
     {
@@ -70,6 +69,13 @@ public static class AchievementCatalogGenerator
                 array.arraySize = entry.requiredIds.Length;
                 for (int i = 0; i < entry.requiredIds.Length; i++)
                     array.GetArrayElementAtIndex(i).stringValue = entry.requiredIds[i];
+            }
+            if (entry.requiredDoorIds != null)
+            {
+                var array = so.FindProperty("_requiredDoorIds");
+                array.arraySize = entry.requiredDoorIds.Length;
+                for (int i = 0; i < entry.requiredDoorIds.Length; i++)
+                    array.GetArrayElementAtIndex(i).stringValue = entry.requiredDoorIds[i];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);

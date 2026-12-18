@@ -1,11 +1,11 @@
-<!-- version: 20 -->
+<!-- version: 23 -->
 
 # Система достижений
 
 ## Как это работает в двух словах
 
 ```
-Решён паззл / подобран предмет / открыта дверь / посещена комната
+Решён паззл / подобран предмет / открыта дверь (DoorsSet) / посещена комната
   └─ AchievementTracker (объект GameManager, Game-сцена)
        └─ AchievementService.Report*()
             ├─ обновляет counters и unlockedIds
@@ -22,32 +22,32 @@
 
 ## Каталог (2 ачивки)
 
-Ассеты `AchievementDefinition` в `Assets/Data/Resources/Achievements/`. Создаются/дополняются редакторским меню **Tools → Escape → Generate Achievements** (`AchievementCatalogGenerator`): недостающие ассеты создаются, ручные правки и существующие файлы не затираются. Тип счётчика в генераторе резолвится по **имени** enum, а не по индексу — переупорядочивание `CounterType` не ломает генерацию. Каталог легко расширить: добавить строку в таблицу `Catalog` генератора и переводы в `Ru.asset`/`En.asset`. После правок PuzzlesSet-ссылок прогонять **Tools → Escape → Validate Achievements**.
+Ассеты `AchievementDefinition` в `Assets/Data/Resources/Achievements/`. Создаются/дополняются редакторским меню **Tools → Escape → Generate Achievements** (`AchievementCatalogGenerator`): недостающие ассеты создаются, ручные правки и существующие файлы не затираются. Тип счётчика в генераторе резолвится по **имени** enum, а не по индексу — переупорядочивание `CounterType` не ломает генерацию. Каталог легко расширить: добавить строку в таблицу `Catalog` генератора и переводы в `Ru.asset`/`En.asset`. После правок PuzzlesSet-/DoorsSet-ссылок прогонять **Tools → Escape → Validate Achievements**.
 
 
-| ID            | Условие                    | Тип счётчика     |
-| ------------- | -------------------------- | ---------------- |
-| `first_door`  | Открыть первую дверь (1/1) | `DoorsOpened`    |
-| `rune_master` | Собрать все руны (24/24)   | `RunesCollected` |
+| ID            | Условие                                    | Тип счётчика     |
+| ------------- | ------------------------------------------ | ---------------- |
+| `first_door`  | Открыть дверь палаты 7 (`door_room7_main`) | `DoorsSet`       |
+| `rune_master` | Собрать все руны (24/24)                   | `RunesCollected` |
 
 
 Локализация — ключи `achievement.<id>.title` / `.desc` (титулы/описания) и `ui.achievement.*` (кнопки, тосты, диалог сброса). Значения уже в `Ru.asset`/`En.asset`.
 
 ## Скрипты (`Assets/Scripts/Achievements/`)
 
-- `**AchievementDefinition.cs**` — ScriptableObject: `_id` (стабильный, менять нельзя), `_counterType`, `_target`, `_requiredPuzzleIds` (для `PuzzlesSet`), `_icon`. Иконка может быть пустой — UI скрывает её.
-- `**AchievementService.cs**` — статический: `RegisterDefinitions` (каталог из Resources; при регистрации вычищает из `_unlocked` ID, отсутствующие в каталоге — фантомы от переименований и рукопашного JSON), `ReportPuzzleSolved/ReportDoorOpened/ReportItemPickedUp/ReportRunesCollected/ReportRoomVisited/ReportGameFinished`, `GetProgress(def, out target)`, `IsUnlocked/IsStarted`, `ResetAll()`. События: `Unlocked`, `StateChanged`. Типы счётчиков покрывают будущие ачивки (паззлы X из N, предметы, комнаты, финал) — сейчас задействованы `DoorsOpened` и `RunesCollected` (хранит максимум виденного значения — руны не исчезают).
+- `**AchievementDefinition.cs**` — ScriptableObject: `_id` (стабильный, менять нельзя), `_counterType`, `_target`, `_requiredPuzzleIds` (для `PuzzlesSet`), `_requiredDoorIds` (для `DoorsSet`), `_icon`. Иконка может быть пустой — UI скрывает её. `CounterType.DoorsSet` добавлен **в конец** enum: ассеты сериализуют тип как int-индекс (rune_master = 4), вставка раньше сдвинула бы их типы молча.
+- `**AchievementService.cs**` — статический: `RegisterDefinitions` (каталог из Resources; при регистрации вычищает из `_unlocked` ID, отсутствующие в каталоге — фантомы от переименований и рукопашного JSON), `ReportPuzzleSolved/ReportDoorOpened(doorSaveId)/ReportItemPickedUp/ReportRunesCollected/ReportRoomVisited/ReportGameFinished`, `GetProgress(def, out target)`, `IsUnlocked/IsStarted`, `ResetAll()`. События: `Unlocked`, `StateChanged`. Типы счётчиков покрывают будущие ачивки (паззлы X из N, предметы, комнаты, финал) — сейчас задействованы `DoorsSet` и `RunesCollected` (хранит максимум виденного значения — руны не исчезают). `ReportDoorOpened` принимает SaveId двери: в персистентный набор `openedDoorIds` (поле добавлено без bump версии) пишутся только ID из `DoorsSet`-определений — **общего счётчика дверей нет** (удалён: не нужен, только конкретная дверь).
   **Миграция версии файла**: при несовпадении `version` прогресс НЕ стирается — файл апгрейдится in place (`EnsureLoaded` пишет warning и сохраняет с новой версией). Новые поля JsonUtility десериализует дефолтами, неизвестные отбрасывает сам — counters остаются осмысленными. Вайп только для битого/отсутствующего файла.
 - `**AchievementTracker.cs**` — MonoBehaviour на объекте `GameManager` (Game-сцена), `[DefaultExecutionOrder(-9)]`. Подписывает сервис на источники (включая инстансное `InventorySystem.OnRunesChanged`) и регистрирует каталог (`AchievementCatalog.EnsureRegistered()`).
 - `**AchievementCatalog.cs**` — ленивая загрузка каталога из Resources (`Achievements`); меню вызывает сам, трекер — тоже. Плюс Editor-хелпер `EnsureCatalogLoadedForValidation` (без записи в сервис).
-- **Editor/**: `AchievementCatalogGenerator` (см. выше) и `AchievementValidator` — **Tools → Escape → Validate Achievements**: собирает все известные puzzle SaveId (сериализованные `_saveId` из .unity/.prefab + литералы из `Log("puzzle_solved", "...")` в исходниках) и проверяет, что каждый ID из `RequiredPuzzleIds` PuzzlesSet-ачивок реально существует — опечатка иначе делает ачивку молча недостижимой (UI показывает 2/3 навсегда). Запускать после добавления/правки PuzzlesSet-ачивок.
+- **Editor/**: `AchievementCatalogGenerator` (см. выше) и `AchievementValidator` — **Tools → Escape → Validate Achievements**: собирает все известные SaveId (сериализованные `_saveId` из .unity/.prefab — покрывает и puzzle-, и door-id, включая **prefab-override пары** `propertyPath: _saveId` → `value: X` — построчный inline-regex их не ловит! — плюс литералы из `Log("puzzle_solved", "...")` в исходниках) и проверяет, что каждый ID из `RequiredPuzzleIds` (PuzzlesSet) и `RequiredDoorIds` (DoorsSet) реально существует — опечатка иначе делает ачивку молча недостижимой (UI показывает 2/3 навсегда). Запускать после добавления/правки PuzzlesSet- и DoorsSet-ачивок.
 - **UI/**: `AchievementsScreenUI` (полный экран, построение списка, сброс с диалогом), `AchievementListItemUI` (строка; список всегда показывает **все** ачивки, три состояния:
 1. **Объявлена** (прогресса нет): иконка `BaseIcon` (спрайт `base` — медаль со знаком вопроса; если не задан — обычная иконка с тёмной полупрозрачной тонировкой `_declaredIconColor`), серые заголовок и описание, прогресс `0/Y`.
 2. **В процессе** (`IsStarted`: прогресс > 0, не получена): иконка `StartedIcon` (серая версия арта, у `rune_master` это `runMasterGrey`; если не задана — обычная иконка с серой тонировкой `_startedIconColor`), серые тексты, прогресс `X/Y`.
 3. **Получена**: иконка в полном цвете, золотой заголовок, белое описание, метка «Получено» (`ui.achievement.unlocked_label`) вместо счётчика.
 Иконки задаются в ассете `AchievementDefinition`: `_baseIcon` (состояние 1), `_startedIcon` (состояние 2, опционально), `_icon` (состояние 3).
 **Спойлерные ачивки**: флаг `_spoilerHidden` в ассете — до получения вместо заголовка и описания показываются ключи `ui.achievement.hidden_title` («???») и `ui.achievement.hidden_description` («Секретное достижение…»); иконка остаётся видимой.
-Счётчик `X/Y` стоит **под иконкой**, описание — сразу под счётчиком (компактный блок в верхней половине карточки `AchievementItem.prefab`: Title y≈335–385, Icon y≈190–320, Progress y≈142–182, Description y≈54–134). Для бинарных ачивок (цель 1: дверь, финал игры) счётчик скрыт — показывается только метка «Получено» после разблокировки. Тост показывается только при получении ачивки; событие `Started` молчит.), `AchievementToastUI` (тост с очередью, unscaled-время), `ResetAchievementsConfirmDialog` (паттерн `NewGameConfirmDialog`: `Show()` + событие `Confirmed`).
+Счётчик `X/Y` стоит **под иконкой**, описание — сразу под счётчиком (компактный блок в верхней половине карточки `AchievementItem.prefab`: Title y≈335–385, Icon y≈190–320, Progress y≈142–182, Description y≈54–134). Для бинарных ачивок (цель 1: дверь палаты 7, финал игры) счётчик скрыт — показывается только метка «Получено» после разблокировки. Тост показывается только при получении ачивки; событие `Started` молчит.), `AchievementToastUI` (тост с очередью, unscaled-время), `ResetAchievementsConfirmDialog` (паттерн `NewGameConfirmDialog`: `Show()` + событие `Confirmed`).
 - **Кнопки подстраницы** (`Assets/Scripts/Buttons/`): `AchievementsPageBtn` и `AchievementsBackBtn` — зеркала `SoundSettingsBtn`/`SoundSettingsBackBtn`; `AchievementsPageBtn.OnEnable` сбрасывает подстраницу, если ESC закрыл всё меню при открытой панели.
 
 ## Экран ачивок
@@ -73,6 +73,7 @@
 - `PickableItem` — новое статическое событие `AnyItemPickedUp`, поднимается из `NotifyPickedUp()` (единственная воронка всех путей подбора).
 - `EndGameCreditsView` — новое статическое событие `GameFinished`, поднимается в начале `CreditsRoutine` (до уничтожения DDOL-синглтонов и удаления сейва).
 - `RoomVisibilityManager` — статическое `DiscoveredRoomCount` (заполняется в `Awake`, сброс в приватном конструкторе). Трекер передаёт его в `ReportRoomVisited` — цель «Исследователя» (когда вернётся в каталог) определяется рантаймом.
+- `DoorInteraction.DoorOpened` — теперь `Action<string>` (несёт `_saveId` двери). Подписчики: `IdleMusicTrigger` (ID игнорирует — любая дверь = прогресс) и `AchievementTracker`. Баг-фикс: раньше `first_door` ловил **любую** дверь (`Action` без ID) — дверцы шкафчиков и столов провоцировали разблокировку; теперь ачивка завязана на `door_room7_main` через `DoorsSet`, остальные двери сервис просто игнорирует (общий счётчик `DoorsOpened`/`doorsOpened` удалён за ненадобностью).
 
 ## Важные детали
 
@@ -82,6 +83,9 @@
 - Проверено в Play Mode: разблокировка `first_door` (тост «Достижение получено — Дверь открыта»), `StartNewGame(0)` (слот стёрт — ачивка цела), `ResetAll` (файл удалён). Компиляция чистая.
 - Тест в Play Mode: `InventorySystem.AddItem` 24 рун → прогресс `24/24`, разблокировка `rune_master`, тост с эмблемой, иконка мешочка без мастера-эмблемы. Компиляция чистая.
 - Привязка подстраницы к Game-сцене исправлена и проверена чтением инспектора (в версии 4 она была описана, но фактически отсутствовала); поведение кнопок в Play Mode пока не прогонялось.
+- Версия 21: `first_door` переведён на `DoorsSet` (`door_room7_main`) — исправлен баг «любая дверь разблокировала ачивку». У игроков, уже получивших `first_door` на чужой двери, разблокировка в `achievements.json` сохранится — `PruneUnlockedIds` удаляет только ID вне каталога; в dev-сборке сбрасывается кнопкой «Сбросить ачивки».
+- Версия 22: удалён общий счётчик дверей — enum-тип `DoorsOpened` и поле сохранения `doorsOpened` убраны, `ReportDoorOpened(doorSaveId)` добавляет в набор только двери, перечисленные в `DoorsSet`-определениях. Компиляция чистая, валидатор проходит (258 ID).
+- Версия 23: **проверено в Play Mode пользователем** — дверь палаты 7 разблокирует `first_door`, шкафчики игнорируются. Урок из бага «ачивка не засчиталась»: при удалении члена `CounterType` индексы в ассетах сдвигаются — ассеты (`first_door`→6, `rune_master`→4) надо править в том же коммите, иначе типы читаются как чужие (UI молча показывает прогресс 0/1).
 
 ## Связанные системы
 

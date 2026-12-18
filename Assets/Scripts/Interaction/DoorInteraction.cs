@@ -108,9 +108,11 @@ namespace Escape.Core {
         // ── Runtime state ────────────────────────────────────────────────────────
 
         /// <summary>Raised once when a closed door becomes open (any open path: drag,
-        /// click, key, code lock). Systems that track gameplay progress (e.g. the
-        /// idle music cue) subscribe here instead of polling every door.</summary>
-        public static event Action DoorOpened;
+        /// click, key, code lock). Carries the door's SaveId so systems can track
+        /// specific doors (e.g. the first_door achievement) — the same id saved into
+        /// slot files. Systems that track gameplay progress (e.g. the idle music cue)
+        /// subscribe here instead of polling every door.</summary>
+        public static event Action<string> DoorOpened;
 
         private bool _doorOpenedRaised; // one raise per door until it is closed again
 
@@ -354,7 +356,7 @@ namespace Escape.Core {
             }
             if (previousOpenFraction <= 0.001f && _openFraction > 0.001f) {
                 _doorOpenedRaised = true;
-                DoorOpened?.Invoke();
+                DoorOpened?.Invoke(SaveId);
             }
         }
 

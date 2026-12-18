@@ -10,7 +10,8 @@ using UnityEngine.SceneManagement;
 ///
 /// Sources (all existing events, no gameplay code is touched):
 /// - ProgressLogger.PuzzleSolved (carries the puzzle SaveId);
-/// - DoorInteraction.DoorOpened;
+/// - DoorInteraction.DoorOpened (carries the door SaveId — DoorsSet achievements
+///   count only their listed doors, e.g. first_door = door_room7_main);
 /// - PickableItem.AnyItemPickedUp (static event raised from NotifyPickedUp);
 /// - InventorySystem.OnRunesChanged (rune pouch count);
 /// - RoomVisibilityManager.CurrentRoomChanged;
@@ -98,7 +99,7 @@ public class AchievementTracker : MonoBehaviour
 
     private void OnPuzzleSolved(string puzzleId) => AchievementService.ReportPuzzleSolved(puzzleId);
 
-    private void OnDoorOpened() => AchievementService.ReportDoorOpened();
+    private void OnDoorOpened(string doorSaveId) => AchievementService.ReportDoorOpened(doorSaveId);
 
     private void OnItemPickedUp() => AchievementService.ReportItemPickedUp();
 
