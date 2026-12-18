@@ -54,8 +54,9 @@ public class AchievementDefinition : ScriptableObject
              "Fall back to _icon tinted with _startedIconColor when not set.")]
     [SerializeField] private Sprite _startedIcon;
 
-    [Tooltip("Hides the title and description until the achievement is unlocked — for spoiler achievements. " +
-             "The list shows the hidden_title / hidden_description localization keys instead.")]
+    [Tooltip("Hides the title and description while there is no progress — for spoiler achievements. " +
+             "The declared row shows the hidden_title / hidden_description localization keys; " +
+             "collecting the first item reveals the real texts and the counter.")]
     [SerializeField] private bool _spoilerHidden;
 
     /// <summary>Full-color icon of a fully collected achievement.</summary>
@@ -67,7 +68,7 @@ public class AchievementDefinition : ScriptableObject
     /// <summary>Grey icon of an in-progress achievement (null → Icon tinted grey).</summary>
     public Sprite StartedIcon => _startedIcon;
 
-    /// <summary>True when the title/description contain spoilers and must stay hidden until unlocked.</summary>
+    /// <summary>True when the title/description contain spoilers and must stay hidden until progress begins.</summary>
     public bool SpoilerHidden => _spoilerHidden;
 
     public CounterType Type => _counterType;

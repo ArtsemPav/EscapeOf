@@ -5,10 +5,11 @@ using UnityEngine.UI;
 /// <summary>
 /// One row of the achievements list: icon, localized title and description.
 /// The three states must read differently at a glance:
-/// - declared: "base" icon (fallback: regular icon tinted dark), grey title/description, "0/Y";
+/// - declared: "base" icon (fallback: regular icon tinted dark), grey title/description, no counter;
 /// - started (some progress, not complete): grey version of the achievement icon, grey texts, "X/Y";
 /// - unlocked: full-color icon, gold title, white description, "Received" label.
-/// Instantiated by AchievementsScreenUI.
+/// The counter appears only once the achievement has actually started — a "0/Y"
+/// next to the question-mark base icon reads as noise. Instantiated by AchievementsScreenUI.
 /// </summary>
 public class AchievementListItemUI : MonoBehaviour
 {
@@ -36,9 +37,10 @@ public class AchievementListItemUI : MonoBehaviour
     {
         bool started = !unlocked && progress > 0;
 
-        // Spoiler achievements keep their title/description secret until unlocked —
-        // the list shows generic "???" texts instead (icon stays visible).
-        bool hideTexts = !unlocked && definition.SpoilerHidden;
+        // Spoiler achievements hide their title/description until there is progress —
+        // the declared state (question-mark icon, zero progress) shows generic "???"
+        // texts; the first collected item reveals the real title, description and counter.
+        bool hideTexts = !started && !unlocked && definition.SpoilerHidden;
 
         if (_titleText != null)
         {
@@ -72,12 +74,13 @@ public class AchievementListItemUI : MonoBehaviour
                 : _declaredIconColor;
         }
 
-        // Unlocked: an explicit "Received" label. Binary achievements (target 1,
-        // e.g. a single door) need no counter — the status text is hidden instead.
-        // Countable ones show "X/Y" under the icon.
+        // Unlocked: an explicit "Received" label. Started: "X/Y" under the icon — the
+        // counter appears only when the achievement has begun collecting. Declared
+        // (nothing picked up yet, question-mark icon): no counter — a "0/Y" there
+        // reads as noise. Binary achievements (target 1) never show a counter.
         if (_progressText != null)
         {
-            bool showCounter = !unlocked && target > 1;
+            bool showCounter = !unlocked && started && target > 1;
             _progressText.gameObject.SetActive(showCounter || unlocked);
             _progressText.text = unlocked
                 ? Localization.Get(AchievementKeys.UnlockedLabel)
