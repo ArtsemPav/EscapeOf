@@ -15,12 +15,11 @@ public static class AchievementCatalogGenerator
 {
     private const string AssetsFolder = "Assets/Data/Resources/Achievements";
 
-    private static readonly (string id, AchievementDefinition.CounterType type, int target, string[] requiredIds)[] Catalog =
+    private static readonly (string id, AchievementDefinition.CounterType type, int target, string[] requiredIds, string[] requiredDoorIds)[] Catalog =
     {
-        ("first_door",  AchievementDefinition.CounterType.DoorsOpened,    1,  null),
-        ("rune_master", AchievementDefinition.CounterType.RunesCollected, 24, null),
+        ("first_door",  AchievementDefinition.CounterType.DoorsSet,        1,  null, new[] { "door_room7_main" }),
+        ("rune_master", AchievementDefinition.CounterType.RunesCollected, 24, null, null),
     };
-
     [MenuItem("Tools/Escape/Generate Achievements")]
     private static void Generate()
     {
@@ -47,9 +46,22 @@ public static class AchievementCatalogGenerator
             AssetDatabase.CreateAsset(asset, path);
 
             // Serialized fields are private — set them through SerializedObject.
+            // enumValueIndex is the position in the enum's NAME list, not the enum
+            // value — it breaks if someone reorders CounterType. Resolve the index
+            // from the name so the generated asset always carries the intended type.
             var so = new SerializedObject(asset);
             so.FindProperty("_id").stringValue = entry.id;
-            so.FindProperty("_counterType").enumValueIndex = (int)entry.type;
+            var counterTypeProperty = so.FindProperty("_counterType");
+            string[] counterTypeNames = counterTypeProperty.enumNames;
+            int typeIndex = System.Array.IndexOf(counterTypeNames, entry.type.ToString());
+            if (typeIndex < 0)
+            {
+                Debug.LogError($"[Achievements] CounterType '{entry.type}' not found in the enum — asset {entry.id} left at its default type.");
+            }
+            else
+            {
+                counterTypeProperty.enumValueIndex = typeIndex;
+            }
             if (entry.target > 0) so.FindProperty("_target").intValue = entry.target;
             if (entry.requiredIds != null)
             {
@@ -57,6 +69,13 @@ public static class AchievementCatalogGenerator
                 array.arraySize = entry.requiredIds.Length;
                 for (int i = 0; i < entry.requiredIds.Length; i++)
                     array.GetArrayElementAtIndex(i).stringValue = entry.requiredIds[i];
+            }
+            if (entry.requiredDoorIds != null)
+            {
+                var array = so.FindProperty("_requiredDoorIds");
+                array.arraySize = entry.requiredDoorIds.Length;
+                for (int i = 0; i < entry.requiredDoorIds.Length; i++)
+                    array.GetArrayElementAtIndex(i).stringValue = entry.requiredDoorIds[i];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);

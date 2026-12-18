@@ -19,12 +19,16 @@ public class AchievementDefinition : ScriptableObject
         ItemsPicked,
         /// <summary>Distinct rooms visited (RoomVisibilityManager.CurrentRoomChanged), target = room count discovered at runtime.</summary>
         RoomsVisited,
-        /// <summary>Doors opened (DoorInteraction.DoorOpened), target = _target.</summary>
-        DoorsOpened,
         /// <summary>Runes collected into the pouch (InventorySystem.OnRunesChanged), target = _target.</summary>
         RunesCollected,
         /// <summary>Reached the end-game credits — binary.</summary>
-        GameFinished
+        GameFinished,
+        // Appended at the END: existing .asset files serialize _counterType as an int
+        // index (rune_master is RunesCollected = 5) — inserting earlier would silently
+        // retype them. Mirrors the generator's rule of resolving types by enum NAME.
+        /// <summary>Specific doors from _requiredDoorIds, target = list length. Door ids are the
+        /// same _saveId values persisted into slot files (e.g. door_room7_main).</summary>
+        DoorsSet
     }
 
     [SerializeField] private string _id;
@@ -36,6 +40,9 @@ public class AchievementDefinition : ScriptableObject
 
     [Tooltip("Puzzle save ids counted for PuzzlesSet (e.g. electric_puzzle).")]
     [SerializeField] private string[] _requiredPuzzleIds = System.Array.Empty<string>();
+
+    [Tooltip("Door save ids counted for DoorsSet (e.g. door_room7_main).")]
+    [SerializeField] private string[] _requiredDoorIds = System.Array.Empty<string>();
 
     [SerializeField] private Sprite _icon;
 
@@ -68,6 +75,8 @@ public class AchievementDefinition : ScriptableObject
     public int Target => _target;
 
     public string[] RequiredPuzzleIds => _requiredPuzzleIds;
+
+    public string[] RequiredDoorIds => _requiredDoorIds;
 
     /// <summary>Stable identifier — also the localization key root and the persistence key. Never change after release.</summary>
     public string Id => _id;

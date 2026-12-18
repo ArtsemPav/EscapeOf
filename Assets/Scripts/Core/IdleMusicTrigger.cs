@@ -81,8 +81,9 @@ namespace Escape.Core {
             RegisterProgress();
         }
 
-        /// <summary>An opened door resets the idle timer and restores the default track.</summary>
-        private void OnDoorOpened() {
+        /// <summary>An opened door resets the idle timer and restores the default track.
+        /// The door's SaveId parameter is irrelevant here — any door counts as progress.</summary>
+        private void OnDoorOpened(string doorSaveId) {
             RegisterProgress();
         }
 

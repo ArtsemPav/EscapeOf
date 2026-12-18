@@ -26,4 +26,16 @@ public static class AchievementCatalog
 
         AchievementService.RegisterDefinitions(definitions);
     }
+
+    /// <summary>Editor-only helper for AchievementValidator: loads the definition assets
+    /// without touching AchievementService state (no events, no save-file reads).</summary>
+#if UNITY_EDITOR
+    public static List<AchievementDefinition> EnsureCatalogLoadedForValidation()
+    {
+        var definitions = new List<AchievementDefinition>();
+        foreach (var definition in Resources.LoadAll<AchievementDefinition>(ResourcePath))
+            definitions.Add(definition);
+        return definitions;
+    }
+#endif
 }
