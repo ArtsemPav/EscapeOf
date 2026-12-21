@@ -18,7 +18,7 @@ public static class LocalizationSettings
 
     /// <summary>Master switch for note/book page localization (note.* keys).
     /// When false, documents always show their baked text; tables stay intact.</summary>
-    public static bool NotesLocalizationEnabled = true;
+    public const bool NotesLocalizationEnabled = false;
 
     /// <summary>The saved language, or <see cref="DefaultLanguage"/> when unset.</summary>
     public static Language Current =>

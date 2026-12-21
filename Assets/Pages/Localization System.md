@@ -1,4 +1,4 @@
-<!-- version: 8 -->
+<!-- version: 9 -->
 
 Лёгкая собственная система локализации: две строки кода на каждую локализуемую сущность вместо сторонних пакетов. Русский — язык по умолчанию; английский подключён вторым. Тексты и картинки с текстом (страницы ноутбука, фото, белборды) локализуются раздельно.
 
@@ -18,7 +18,7 @@ Assets/Data/Localization
 
 | Скрипт                                               | Роль                                                                                                                         |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `Assets/Scripts/Core/LocalizationSettings.cs`        | Статика: текущий `Language` в PlayerPrefs (`Settings_Language`), событие `LanguageChanged`, дефолт `Language.Ru`             |
+| `Assets/Scripts/Core/LocalizationSettings.cs`        | Статика: текущий `Language` в PlayerPrefs (`Settings_Language`), событие `LanguageChanged`, дефолт `Language.Ru`, флаг `NotesLocalizationEnabled` |
 | `Assets/Scripts/Core/Localization.cs`                | Статический фасад: `Get(key)`, `TryGet(key, out value)`, `GetFormat(key, args...)`, `GetSprite(key)`                         |
 | `Assets/Scripts/Core/LocalizationKeys.cs`            | Константы всех ключей текста (`ui.interact.*`, `note.*`, …) — в коде не пишем ключи строками                                 |
 | `Assets/Scripts/Core/LocalizedTextTable.cs`          | ScriptableObject — плоский список ключ → строка для одного языка                                                             |
@@ -47,6 +47,15 @@ Assets/Data/Localization
 ## Локализация записок (note.*)
 
 У каждого `DocumentData` есть поле `localizationPrefix`. Ключи страниц: `note.<prefix>.page<n>` (вся страница одной TMP) или `note.<prefix>.page<n>.<i>` (per-TMP, i — порядок `GetComponentsInChildren`, **с нуля**: `.0` — первый TMP, обычно Title с номером страницы, `.1` — Content). `DocumentUI` и `JournalUI` при открытии документа зондируют ключи через `TryGet`: ключа нет → показывается запечённый текст TMP (никаких warning'ов — per-TMP ключи опциональны по дизайну). Сами тексты документов в префабах не трогаем. Дневники (dairy_*) хранят всю запись одной страницей (`page0.1`).
+
+## Записки/книги: флаг-выключатель локализации
+
+Локализацию страниц записок и книг (`note.*` через `DocumentData.localizationPrefix`) можно отключить на лету статическим флагом `LocalizationSettings.NotesLocalizationEnabled` (по умолчанию `true`):
+
+- Проверка флага стоит первой строкой в `DocumentUI.ApplyLocalizedPageText` и `JournalUI.ApplyLocalizedPageText` — при `false` документы всегда показывают запечённый русский текст; таблицы, ключи и `localizationPrefix` ассетов остаются нетронутыми.
+- Переключается кнопкой «Toggle Notes Localization» в дев-панели (`~`, вкладка Game, `DevPanelController.ToggleNotesLocalization`) — статус пишется в лог-строку панели.
+- Уже открытая записка не перерисовывается (текст ставится при открытии страницы) — чтобы увидеть изменение, закрой и заново открой документ.
+- Флаг перекрывает только записки/книги/дневники (`note.*`); `world.*`, `ui.*`, `item.*`, ноутбук (`laptop.*`) и прочие `LocalizedTMP` не затрагиваются.
 
 ## Локализация документов ноутбука (laptop.*)
 
@@ -90,7 +99,7 @@ Assets/Data/Localization
 
 ## Статус перевода (En)
 
-Таблица `En.asset` переведена полностью: UI-строки, подсказки, FTUE, все записки, книги и категории журнала; наборы ключей Ru и En идентичны (по 489 записей, сверены автоматически — одинаковые наборы, без пустых значений и дублей). Руны — по стандартным английским трактовкам Старшего Футарка; подсказки клавиш в FTUE и разметка `\n`/`<b>`/`<font>`/`<sprite>` сохранены. Дубликаты ключей резолвятся по первой записи (`LocalizedTextTable.TryGet`). Последняя синхронизация: `ui.interact.horror_phone` (Pick up the receiver), `ui.interact.press_safe` (Rotate), `laptop.file.new_document` → File, ключ канистры нормализован в `item.DataCanister.name`, добавлены самоназвания языков `ui.settings.language_name.*`, ключ `ui.settings.sensitivity` (чувствительность мыши в настройках).
+Таблица `En.asset` переведена полностью: UI-строки, подсказки, FTUE, все записки, книги и категории журнала; наборы ключей Ru и En идентичны (по 504 записи, сверены автоматически — одинаковые наборы, без пустых значений и дублей). Руны — по стандартным английским трактовкам Старшего Футарка; подсказки клавиш в FTUE и разметка `\n`/`<b>`/`<font>`/`<sprite>` сохранены. Дубликаты ключей резолвятся по первой записи (`LocalizedTextTable.TryGet`). Последняя синхронизация: UV-подсказки Room 7 `world.uv.room7.1–6` (Gather the six fates … Return each to its rightful place).
 
 ## Чеклист при добавлении нового языка
 
