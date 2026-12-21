@@ -1,4 +1,4 @@
-<!-- version: 3 -->
+<!-- version: 4 -->
 
 ## Обзор
 
@@ -229,3 +229,26 @@ HandleSolved()
 - Параллельно с той же задержкой запускается пылевой эффект `FX_DustPuff_Room4To5` (префаб `Assets/Prefabs/vfx/PRF_FallDustBurst.prefab`) через `ParticleSystemActivator.ActivateAndPlay` (`Assets/Scripts/Effects/ParticleSystemActivator.cs`) — компонент включает выключенный объект и вызывает `ParticleSystem.Play()` (Play On Awake отключён, чтобы пыль не срабатывала при загрузке).
 - При восстановлении решённой загадки событие ведёт на отдельную мгновенную последовательность (`RunInstant`): стена перестраивается сразу, пыль не проигрывается. `RunInstant` дополнительно вызывает `ImpactSoundLoadGate.RegisterSceneLoad()` — расширяет окно тишины для импакт-звуков (см. Audio System).
 - Физические объекты вокруг (часы `mansionClock`, подушка и шлем в Room 5) несут `RigidbodyStateSaver` — лежачие позы после падения сохраняются и восстанавливаются при загрузке. `DelayedSaveAfterSettle` (`Assets/Scripts/Core/DelayedSaveAfterSettle.cs`) откладывает `Save()` после решения, чтобы снять позы уже после физического падения; на восстановлении сохраняет мгновенно.
+
+## Видимый механизм сдвига (реечная передача, Room 4)
+
+Чтобы сдвиг часов не выглядел «сам по себе», над часами на стене стоит зубчатый механизм, а на короне часов — зубчатая рейка.
+
+```
+PRF_Room4
+├── ClockSlideMechanism        # RackDrivenGearTrain; scale 1/0.7 → локальные единицы = метры
+│   ├── Frame                  # статичные планки, шайбы, оси
+│   ├── Pinion_A12             # ведущая шестерня, зацеплена с рейкой
+│   ├── Wheel_B36              # driver: Pinion_A12
+│   ├── Wheel_D48              # driver: Wheel_B36
+│   └── Wheel_E24              # driver: Wheel_B36
+└── Puzzle/clock
+    └── ClockSlide_Rack        # рейка + 2 кронштейна на короне, едет вместе с часами
+```
+
+- Модель: `Assets/Models/Clockwork/ClockSlide_Mechanism.fbx` (~6.1k tris суммарно), материал `M_Clockwork_Rust` (общий атлас с `ClockworkMechanism`).
+- Геометрия: модуль 0.014 м, эвольвентный профиль, угол зацепления 25° (12-зубая шестерня без подреза), толщина зуба 0.47·p. Межосевые расстояния точные (m·(z1+z2)/2). Зазор в зацеплении ~1.2 мм на всех парах проверен численно по всему ходу.
+- `RackDrivenGearTrain` (`Assets/Scripts/Props/Clockwork/RackDrivenGearTrain.cs`): в `Awake` запоминает положение часов, в `LateUpdate` считает угол ведущей шестерни = смещение по локальной X / радиус делительной окружности (0.084) и раздаёт его через `ClockworkGear.ApplyDriveAngle`. Фазы зацепления считает `ClockworkGear`. Механизм не зависит от источника движения: анимация `MoveCoroutine` и мгновенный сдвиг при загрузке сейва обрабатываются одинаково.
+- Щелчок на каждый зуб ведущей шестерни (`S_TickSound`, через `AudioManager.Play3DOneShot`); скачок больше чем на один зуб за кадр (восстановление из сейва) — без звука.
+- При изменении `Move Distance` у `ClockPuzzleController` рейка (14 зубьев, ход до ±0.3 м от центра часов) может выйти из зацепления — потребуется перегенерировать рейку.
+- Чтобы освободить стену, настенные часы `SomeClock2 (2)` и `Clock1 (9)` подняты над механизмом.
