@@ -1,0 +1,1193 @@
+{
+  "format_version": 1,
+  "name": "GearGrind",
+  "sample_rate": 48000,
+  "bit_depth": "Int24",
+  "frame_rate": "Fps30",
+  "timecode_start": 0,
+  "tempo": {
+    "tempos": [
+      {
+        "tick": 0,
+        "bpm": 120.0
+      }
+    ],
+    "meters": [
+      {
+        "tick": 0,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ]
+  },
+  "key_signatures": [],
+  "tracks": [
+    {
+      "id": 1,
+      "name": "Scrape",
+      "kind": "Audio",
+      "format": "Mono",
+      "color": [
+        86,
+        132,
+        214
+      ],
+      "height": "Medium",
+      "playlists": [
+        {
+          "name": "Scrape",
+          "clips": [
+            {
+              "id": 5,
+              "name": "Scrape-signgene",
+              "start": 0,
+              "length": 288000,
+              "content": {
+                "Audio": {
+                  "source": 4,
+                  "offset": 0
+                }
+              },
+              "gain_db": 0.0,
+              "gain_env": [],
+              "fade_in": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "fade_out": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "muted": false,
+              "edit_locked": false,
+              "time_locked": false,
+              "rating": 0,
+              "sync_point": 0,
+              "color": null,
+              "auto_name": null,
+              "stretch": 1.0,
+              "group": null,
+              "loop_id": null
+            }
+          ]
+        }
+      ],
+      "active_playlist": 0,
+      "mixer": {
+        "volume_db": 0.0,
+        "pan": [
+          0.0
+        ],
+        "mute": false,
+        "solo": false,
+        "solo_safe": false,
+        "phase_invert": false,
+        "input": "None",
+        "output": "Main",
+        "inserts": [
+          {
+            "plugin": "ring_mod",
+            "params": {
+              "effect": 2.0,
+              "frequency": 310.0,
+              "mix": 70.0,
+              "mod_depth": 25.0,
+              "mod_rate": 4.0,
+              "mod_source": 2.0,
+              "resonance": 88.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "eq_1band",
+            "params": {
+              "freq": 1400.0,
+              "gain": 0.0,
+              "output_gain": 0.0,
+              "q": 1.2,
+              "type": 6.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "saturator",
+            "params": {
+              "bias": 0.0,
+              "drive": 10.0,
+              "mix": 100.0,
+              "output": 0.0,
+              "tone": 7000.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "room_reverb",
+            "params": {
+              "damping": 5000.0,
+              "decay": 0.6,
+              "diffusion": 70.0,
+              "low_cut": 20.0,
+              "mix": 15.0,
+              "pre_delay": 10.0,
+              "size": 25.0,
+              "width": 100.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sends": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "automation_mode": "Read",
+        "trim_db": 0.0,
+        "vca": null,
+        "surround": null
+      },
+      "automation": [
+        {
+          "param": "Volume",
+          "points": [
+            {
+              "at": 48000,
+              "value": -2.7377934
+            },
+            {
+              "at": 52000,
+              "value": -1.7287943
+            },
+            {
+              "at": 56000,
+              "value": -1.390479
+            },
+            {
+              "at": 60000,
+              "value": -1.6129438
+            },
+            {
+              "at": 64000,
+              "value": -2.0898
+            },
+            {
+              "at": 68000,
+              "value": -2.4594162
+            },
+            {
+              "at": 72000,
+              "value": -2.465592
+            },
+            {
+              "at": 76000,
+              "value": -2.0704935
+            },
+            {
+              "at": 80000,
+              "value": -1.4726938
+            },
+            {
+              "at": 84000,
+              "value": -1.0227001
+            },
+            {
+              "at": 88000,
+              "value": -1.0710413
+            },
+            {
+              "at": 92000,
+              "value": -1.8121843
+            },
+            {
+              "at": 96000,
+              "value": -3.1895466
+            },
+            {
+              "at": 100000,
+              "value": -4.9018636
+            },
+            {
+              "at": 104000,
+              "value": -6.509437
+            },
+            {
+              "at": 108000,
+              "value": -7.5975943
+            },
+            {
+              "at": 112000,
+              "value": -7.9310527
+            },
+            {
+              "at": 116000,
+              "value": -7.536546
+            },
+            {
+              "at": 120000,
+              "value": -6.6805625
+            },
+            {
+              "at": 124000,
+              "value": -5.752155
+            },
+            {
+              "at": 128000,
+              "value": -5.0997467
+            },
+            {
+              "at": 132000,
+              "value": -4.8895335
+            },
+            {
+              "at": 136000,
+              "value": -5.043845
+            },
+            {
+              "at": 140000,
+              "value": -5.28446
+            },
+            {
+              "at": 144000,
+              "value": -5.2622066
+            },
+            {
+              "at": 148000,
+              "value": -4.7182913
+            },
+            {
+              "at": 152000,
+              "value": -3.609521
+            },
+            {
+              "at": 156000,
+              "value": -2.1444156
+            },
+            {
+              "at": 160000,
+              "value": -0.7140477
+            },
+            {
+              "at": 164000,
+              "value": 0.254971
+            },
+            {
+              "at": 168000,
+              "value": 0.4655919
+            },
+            {
+              "at": 172000,
+              "value": -0.1339516
+            },
+            {
+              "at": 176000,
+              "value": -1.3311538
+            },
+            {
+              "at": 180000,
+              "value": -2.7346592
+            },
+            {
+              "at": 184000,
+              "value": -3.9289587
+            },
+            {
+              "at": 188000,
+              "value": -4.6349015
+            },
+            {
+              "at": 192000,
+              "value": -4.8104534
+            },
+            {
+              "at": 196000,
+              "value": -4.6510506
+            },
+            {
+              "at": 200000,
+              "value": -4.490563
+            },
+            {
+              "at": 204000,
+              "value": -4.6450467
+            },
+            {
+              "at": 208000,
+              "value": -5.2650995
+            },
+            {
+              "at": 212000,
+              "value": -6.2590084
+            },
+            {
+              "at": 216000,
+              "value": -7.3194375
+            },
+            {
+              "at": 220000,
+              "value": -8.0434
+            },
+            {
+              "at": 224000,
+              "value": -8.096406
+            },
+            {
+              "at": 228000,
+              "value": -7.353107
+            },
+            {
+              "at": 232000,
+              "value": -5.956155
+            },
+            {
+              "at": 236000,
+              "value": -4.268454
+            },
+            {
+              "at": 240000,
+              "value": -2.7377934
+            }
+          ],
+          "enabled": true
+        }
+      ],
+      "view": "waveform",
+      "hidden": false,
+      "inactive": false,
+      "frozen": false,
+      "comments": "",
+      "folder": null,
+      "folder_open": true,
+      "instrument": null,
+      "ticks_timebase": false,
+      "elastic": null,
+      "pinned": false
+    },
+    {
+      "id": 2,
+      "name": "Groan",
+      "kind": "Audio",
+      "format": "Mono",
+      "color": [
+        94,
+        170,
+        214
+      ],
+      "height": "Medium",
+      "playlists": [
+        {
+          "name": "Groan",
+          "clips": [
+            {
+              "id": 7,
+              "name": "Groan-signgene",
+              "start": 0,
+              "length": 288000,
+              "content": {
+                "Audio": {
+                  "source": 6,
+                  "offset": 0
+                }
+              },
+              "gain_db": 0.0,
+              "gain_env": [],
+              "fade_in": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "fade_out": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "muted": false,
+              "edit_locked": false,
+              "time_locked": false,
+              "rating": 0,
+              "sync_point": 0,
+              "color": null,
+              "auto_name": null,
+              "stretch": 1.0,
+              "group": null,
+              "loop_id": null
+            }
+          ]
+        }
+      ],
+      "active_playlist": 0,
+      "mixer": {
+        "volume_db": 0.0,
+        "pan": [
+          0.0
+        ],
+        "mute": false,
+        "solo": false,
+        "solo_safe": false,
+        "phase_invert": false,
+        "input": "None",
+        "output": "Main",
+        "inserts": [
+          {
+            "plugin": "saturator",
+            "params": {
+              "bias": 0.0,
+              "drive": 14.0,
+              "mix": 100.0,
+              "output": 0.0,
+              "tone": 4000.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "chorus",
+            "params": {
+              "delay": 12.0,
+              "depth": 60.0,
+              "feedback": 0.0,
+              "mix": 50.0,
+              "rate": 0.3,
+              "spread": 100.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "eq_1band",
+            "params": {
+              "freq": 300.0,
+              "gain": 0.0,
+              "output_gain": 0.0,
+              "q": 0.9,
+              "type": 4.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "room_reverb",
+            "params": {
+              "damping": 5000.0,
+              "decay": 0.6,
+              "diffusion": 70.0,
+              "low_cut": 20.0,
+              "mix": 15.0,
+              "pre_delay": 10.0,
+              "size": 25.0,
+              "width": 100.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sends": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "automation_mode": "Read",
+        "trim_db": 0.0,
+        "vca": null,
+        "surround": null
+      },
+      "automation": [
+        {
+          "param": "Volume",
+          "points": [
+            {
+              "at": 48000,
+              "value": -4.082298
+            },
+            {
+              "at": 52000,
+              "value": -3.2578306
+            },
+            {
+              "at": 56000,
+              "value": -2.5319948
+            },
+            {
+              "at": 60000,
+              "value": -1.9610494
+            },
+            {
+              "at": 64000,
+              "value": -1.5840561
+            },
+            {
+              "at": 68000,
+              "value": -1.4177514
+            },
+            {
+              "at": 72000,
+              "value": -1.4546947
+            },
+            {
+              "at": 76000,
+              "value": -1.6649612
+            },
+            {
+              "at": 80000,
+              "value": -2.0011137
+            },
+            {
+              "at": 84000,
+              "value": -2.4056883
+            },
+            {
+              "at": 88000,
+              "value": -2.8200502
+            },
+            {
+              "at": 92000,
+              "value": -3.1932702
+            },
+            {
+              "at": 96000,
+              "value": -3.4896698
+            },
+            {
+              "at": 100000,
+              "value": -3.693891
+            },
+            {
+              "at": 104000,
+              "value": -3.812726
+            },
+            {
+              "at": 108000,
+              "value": -3.873434
+            },
+            {
+              "at": 112000,
+              "value": -3.9188159
+            },
+            {
+              "at": 116000,
+              "value": -3.9998074
+            },
+            {
+              "at": 120000,
+              "value": -4.166735
+            },
+            {
+              "at": 124000,
+              "value": -4.4605823
+            },
+            {
+              "at": 128000,
+              "value": -4.9056134
+            },
+            {
+              "at": 132000,
+              "value": -5.504501
+            },
+            {
+              "at": 136000,
+              "value": -6.236711
+            },
+            {
+              "at": 140000,
+              "value": -7.0604224
+            },
+            {
+              "at": 144000,
+              "value": -7.917702
+            },
+            {
+              "at": 148000,
+              "value": -8.742169
+            },
+            {
+              "at": 152000,
+              "value": -9.468005
+            },
+            {
+              "at": 156000,
+              "value": -10.038951
+            },
+            {
+              "at": 160000,
+              "value": -10.415944
+            },
+            {
+              "at": 164000,
+              "value": -10.582249
+            },
+            {
+              "at": 168000,
+              "value": -10.545305
+            },
+            {
+              "at": 172000,
+              "value": -10.335039
+            },
+            {
+              "at": 176000,
+              "value": -9.998886
+            },
+            {
+              "at": 180000,
+              "value": -9.594312
+            },
+            {
+              "at": 184000,
+              "value": -9.17995
+            },
+            {
+              "at": 188000,
+              "value": -8.806729
+            },
+            {
+              "at": 192000,
+              "value": -8.51033
+            },
+            {
+              "at": 196000,
+              "value": -8.306109
+            },
+            {
+              "at": 200000,
+              "value": -8.187274
+            },
+            {
+              "at": 204000,
+              "value": -8.126566
+            },
+            {
+              "at": 208000,
+              "value": -8.081184
+            },
+            {
+              "at": 212000,
+              "value": -8.000193
+            },
+            {
+              "at": 216000,
+              "value": -7.833265
+            },
+            {
+              "at": 220000,
+              "value": -7.5394177
+            },
+            {
+              "at": 224000,
+              "value": -7.0943866
+            },
+            {
+              "at": 228000,
+              "value": -6.495499
+            },
+            {
+              "at": 232000,
+              "value": -5.763289
+            },
+            {
+              "at": 236000,
+              "value": -4.9395776
+            },
+            {
+              "at": 240000,
+              "value": -4.082298
+            }
+          ],
+          "enabled": true
+        }
+      ],
+      "view": "waveform",
+      "hidden": false,
+      "inactive": false,
+      "frozen": false,
+      "comments": "",
+      "folder": null,
+      "folder_open": true,
+      "instrument": null,
+      "ticks_timebase": false,
+      "elastic": null,
+      "pinned": false
+    },
+    {
+      "id": 3,
+      "name": "Chatter",
+      "kind": "Audio",
+      "format": "Mono",
+      "color": [
+        80,
+        190,
+        168
+      ],
+      "height": "Medium",
+      "playlists": [
+        {
+          "name": "Chatter",
+          "clips": [
+            {
+              "id": 9,
+              "name": "Chatter-signgene",
+              "start": 0,
+              "length": 288000,
+              "content": {
+                "Audio": {
+                  "source": 8,
+                  "offset": 0
+                }
+              },
+              "gain_db": 0.0,
+              "gain_env": [],
+              "fade_in": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "fade_out": {
+                "len": 0,
+                "shape": "EqualPower",
+                "curvature": 0.0
+              },
+              "muted": false,
+              "edit_locked": false,
+              "time_locked": false,
+              "rating": 0,
+              "sync_point": 0,
+              "color": null,
+              "auto_name": null,
+              "stretch": 1.0,
+              "group": null,
+              "loop_id": null
+            }
+          ]
+        }
+      ],
+      "active_playlist": 0,
+      "mixer": {
+        "volume_db": 0.0,
+        "pan": [
+          0.0
+        ],
+        "mute": false,
+        "solo": false,
+        "solo_safe": false,
+        "phase_invert": false,
+        "input": "None",
+        "output": "Main",
+        "inserts": [
+          {
+            "plugin": "eq_1band",
+            "params": {
+              "freq": 2600.0,
+              "gain": 0.0,
+              "output_gain": 0.0,
+              "q": 2.0,
+              "type": 6.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "ring_mod",
+            "params": {
+              "effect": 3.0,
+              "frequency": 1900.0,
+              "mix": 80.0,
+              "mod_depth": 0.0,
+              "mod_rate": 1.0,
+              "mod_source": 0.0,
+              "resonance": 80.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          {
+            "plugin": "room_reverb",
+            "params": {
+              "damping": 5000.0,
+              "decay": 0.6,
+              "diffusion": 70.0,
+              "low_cut": 20.0,
+              "mix": 20.0,
+              "pre_delay": 10.0,
+              "size": 25.0,
+              "width": 100.0
+            },
+            "bypass": false,
+            "active": true,
+            "preset": "<factory default>"
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sends": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "automation_mode": "Read",
+        "trim_db": 0.0,
+        "vca": null,
+        "surround": null
+      },
+      "automation": [
+        {
+          "param": "Volume",
+          "points": [
+            {
+              "at": 0,
+              "value": -70.0
+            },
+            {
+              "at": 50304,
+              "value": -70.0
+            },
+            {
+              "at": 50400,
+              "value": -7.999562
+            },
+            {
+              "at": 51840,
+              "value": -21.999561
+            },
+            {
+              "at": 53760,
+              "value": -70.0
+            },
+            {
+              "at": 80753,
+              "value": -70.0
+            },
+            {
+              "at": 80849,
+              "value": -5.686102
+            },
+            {
+              "at": 82289,
+              "value": -19.686102
+            },
+            {
+              "at": 84209,
+              "value": -70.0
+            },
+            {
+              "at": 95860,
+              "value": -70.0
+            },
+            {
+              "at": 95956,
+              "value": -2.1650348
+            },
+            {
+              "at": 97396,
+              "value": -16.165035
+            },
+            {
+              "at": 99316,
+              "value": -70.0
+            },
+            {
+              "at": 117927,
+              "value": -70.0
+            },
+            {
+              "at": 118023,
+              "value": -5.3655014
+            },
+            {
+              "at": 119463,
+              "value": -19.365501
+            },
+            {
+              "at": 121383,
+              "value": -70.0
+            },
+            {
+              "at": 144731,
+              "value": -70.0
+            },
+            {
+              "at": 144827,
+              "value": -1.9594012
+            },
+            {
+              "at": 146267,
+              "value": -15.959401
+            },
+            {
+              "at": 148187,
+              "value": -70.0
+            },
+            {
+              "at": 167017,
+              "value": -70.0
+            },
+            {
+              "at": 167113,
+              "value": -2.5238836
+            },
+            {
+              "at": 168553,
+              "value": -16.523884
+            },
+            {
+              "at": 170473,
+              "value": -70.0
+            },
+            {
+              "at": 191313,
+              "value": -70.0
+            },
+            {
+              "at": 191409,
+              "value": -1.4659406
+            },
+            {
+              "at": 192849,
+              "value": -15.46594
+            },
+            {
+              "at": 194769,
+              "value": -70.0
+            },
+            {
+              "at": 207100,
+              "value": -70.0
+            },
+            {
+              "at": 207196,
+              "value": -5.0061483
+            },
+            {
+              "at": 208636,
+              "value": -19.00615
+            },
+            {
+              "at": 210556,
+              "value": -70.0
+            },
+            {
+              "at": 232951,
+              "value": -70.0
+            },
+            {
+              "at": 233047,
+              "value": -2.4156344
+            },
+            {
+              "at": 234487,
+              "value": -16.415634
+            },
+            {
+              "at": 236407,
+              "value": -70.0
+            },
+            {
+              "at": 288000,
+              "value": -70.0
+            }
+          ],
+          "enabled": true
+        }
+      ],
+      "view": "waveform",
+      "hidden": false,
+      "inactive": false,
+      "frozen": false,
+      "comments": "",
+      "folder": null,
+      "folder_open": true,
+      "instrument": null,
+      "ticks_timebase": false,
+      "elastic": null,
+      "pinned": false
+    }
+  ],
+  "sources": [
+    {
+      "id": 4,
+      "name": "Scrape-signgene",
+      "path": "Audio Files/Scrape-signgene.wav",
+      "channels": 1,
+      "frames": 288000,
+      "sample_rate": 48000,
+      "format": "Wav",
+      "time_reference": 0,
+      "unsaved": false
+    },
+    {
+      "id": 6,
+      "name": "Groan-signgene",
+      "path": "Audio Files/Groan-signgene.wav",
+      "channels": 1,
+      "frames": 288000,
+      "sample_rate": 48000,
+      "format": "Wav",
+      "time_reference": 0,
+      "unsaved": false
+    },
+    {
+      "id": 8,
+      "name": "Chatter-signgene",
+      "path": "Audio Files/Chatter-signgene.wav",
+      "channels": 1,
+      "frames": 288000,
+      "sample_rate": 48000,
+      "format": "Wav",
+      "time_reference": 0,
+      "unsaved": false
+    }
+  ],
+  "videos": [],
+  "busses": [],
+  "outputs": [
+    {
+      "name": "Out 1-2",
+      "first_channel": 0,
+      "format": "Stereo"
+    }
+  ],
+  "markers": [],
+  "groups": [],
+  "auto_names": {},
+  "edit": {
+    "tool": "Smart",
+    "edit_mode": "Slip",
+    "selection": {
+      "start": 0,
+      "end": 0
+    },
+    "selected_tracks": [
+      1,
+      2,
+      3
+    ],
+    "selected_clips": [],
+    "selected_sources": [],
+    "playhead": 0,
+    "grid": {
+      "Note": {
+        "value": "Sixteenth",
+        "dotted": false,
+        "triplet": false
+      }
+    },
+    "nudge": {
+      "Seconds": 1.0
+    },
+    "grid_follow_main": false,
+    "nudge_follow_main": false,
+    "grid_clips_markers": false,
+    "grid_lines": true,
+    "main_counter": "MinSecs",
+    "sub_counter": "Samples",
+    "zoom": {
+      "samples_per_px": 1024.0,
+      "scroll": 0,
+      "waveform_zoom": 1.0,
+      "presets": [
+        64.0,
+        256.0,
+        1024.0,
+        4096.0,
+        16384.0
+      ]
+    },
+    "zoom_toggle": null,
+    "rulers": [
+      "bars_beats",
+      "min_secs",
+      "tempo",
+      "meter",
+      "markers"
+    ],
+    "link_timeline_edit": true,
+    "link_track_edit": false,
+    "insertion_follows_playback": false,
+    "loop_playback": false,
+    "pre_post_roll": false,
+    "pre_roll": 96000,
+    "post_roll": 96000,
+    "tab_to_transient": false,
+    "automation_follows_edit": true,
+    "markers_follow_edit": false,
+    "layered_editing": false,
+    "mirrored_midi": false,
+    "click": false,
+    "countoff": false,
+    "countoff_bars": 2,
+    "midi_merge": false,
+    "record_mode": "normal",
+    "loop_record": false,
+    "quickpunch": false,
+    "scrolling": "page",
+    "solo_mode": "sip",
+    "pre_fader_metering": false,
+    "delay_compensation": true,
+    "keyboard_focus": "commands",
+    "timeline_selection": {
+      "start": 0,
+      "end": 0
+    },
+    "flags": [
+      "view.clip.gain_line",
+      "view.clip.name",
+      "view.clip.overlap_shadows",
+      "view.marker.ruler_lines",
+      "waveform.peak"
+    ],
+    "values": {}
+  },
+  "next_id": 10,
+  "comments": "",
+  "midi_originals": {}
+}
