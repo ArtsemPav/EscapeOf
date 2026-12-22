@@ -29,6 +29,14 @@ public static class SystemSettings
     public const float MinMouseSensitivity = 0.1f;
     public const float MaxMouseSensitivity = 2f;
 
+    /// <summary>Field-of-view pref (vertical degrees of the player camera).</summary>
+    public const string FieldOfViewPref = "Settings_FieldOfView";
+    /// <summary>FOV (degrees) for players who never touched the slider — the tuned PlayerCamera lens value.</summary>
+    public const float DefaultFieldOfView = 60f;
+    /// <summary>Allowed FOV range (degrees). Kept narrow: high values cause heavy perspective distortion in narrow corridors.</summary>
+    public const float MinFieldOfView = 45f;
+    public const float MaxFieldOfView = 90f;
+
     /// <summary>
     /// Borderless fullscreen: letterboxes resolutions whose aspect ratio differs
     /// from the monitor's, so non-native modes show black bars instead of stretching.
@@ -54,6 +62,20 @@ public static class SystemSettings
     public static bool IsMouseSensitivityDefault => !PlayerPrefs.HasKey(MouseSensitivityPref);
 
     /// <summary>
+    /// Saved player-camera field of view in vertical degrees (default matches the
+    /// tuned PlayerCamera Cinemachine lens). The RMB zoom still narrows on top of it.
+    /// </summary>
+    public static float FieldOfView => PlayerPrefs.GetFloat(FieldOfViewPref, DefaultFieldOfView);
+
+    /// <summary>True while the FOV was never changed by the player (the default is active).</summary>
+    public static bool IsFieldOfViewDefault => !PlayerPrefs.HasKey(FieldOfViewPref);
+
+    /// <summary>Sets the FOV (degrees), persists it and clamps it to the supported range.</summary>
+    public static void SetFieldOfView(float value)
+        => PlayerPrefs.SetFloat(FieldOfViewPref,
+            Mathf.Clamp(value, MinFieldOfView, MaxFieldOfView));
+
+    /// <summary>
     /// Resets all adjustable settings to their defaults. When
     /// <paramref name="includeVideoSettings"/> is false, only the audio
     /// volumes and mouse sensitivity are cleared — for panels that do not
@@ -65,6 +87,7 @@ public static class SystemSettings
         PlayerPrefs.DeleteKey(MusicVolumePref);
         PlayerPrefs.DeleteKey(SfxVolumePref);
         PlayerPrefs.DeleteKey(MouseSensitivityPref);
+        PlayerPrefs.DeleteKey(FieldOfViewPref);
         if (includeVideoSettings)
         {
             PlayerPrefs.DeleteKey(ResolutionWidthPref);

@@ -1,4 +1,4 @@
-<!-- version: 15 -->
+<!-- version: 17 -->
 
 ## Обзор
 
@@ -211,11 +211,13 @@ Singleton на Canvas с `CanvasGroup`. Полноэкранный фейд-ов
 
 ### `SystemSettings` — `Assets/Scripts/Core/SystemSettings.cs`
 
-Статический класс настроек игрока в PlayerPrefs. Громкости (`MusicVolume` / `SfxVolume`, 0–1) пишутся в dB в exposed-параметры микшера (`ToDecibels`: 0 → −80 dB), слайдеры применяются мгновенно через `AudioManager.ResolveMixerExternal()`. Ключи префов: `Settings_MusicVolume`, `Settings_SfxVolume`, `Settings_MouseSensitivity`, `Settings_QualityLevel`, `Settings_ResolutionWidth/Height`, `Settings_TargetFrameRate`, `Settings_FullScreenMode`.
+Статический класс настроек игрока в PlayerPrefs. Громкости (`MusicVolume` / `SfxVolume`, 0–1) пишутся в dB в exposed-параметры микшера (`ToDecibels`: 0 → −80 dB), слайдеры применяются мгновенно через `AudioManager.ResolveMixerExternal()`. Ключи префов: `Settings_MusicVolume`, `Settings_SfxVolume`, `Settings_MouseSensitivity`, `Settings_FieldOfView`, `Settings_QualityLevel`, `Settings_ResolutionWidth/Height`, `Settings_TargetFrameRate`, `Settings_FullScreenMode`.
 
-- `SetMusicVolume` / `SetSfxVolume` / `SetMouseSensitivity` / `SetQualityLevel` / `SetResolution` / `SetTargetFrameRate` / `SetFullScreenMode` — применяют и сохраняют.
+- `SetMusicVolume` / `SetSfxVolume` / `SetMouseSensitivity` / `SetFieldOfView` / `SetQualityLevel` / `SetResolution` / `SetTargetFrameRate` / `SetFullScreenMode` — применяют и сохраняют.
 - `MouseSensitivity` — множитель 0.1–2.0 (дефолт 1.0) поверх базовой чувствительности `FPSController.mouseSensitivity`; читается в `FPSController.HandleLook()` каждый кадр, поэтому применяется мгновенно.
-- `ResetToDefaults(includeVideoSettings)` — сброс к дефолтам; громкости и чувствительность всегда, разрешение/частота кадров/оконный режим — только когда `includeVideoSettings` true (панель показывает видеоблок).
+- `FieldOfView` — вертикальный FOV камеры игрока в градусах, диапазон 45–90, дефолт 60 (совпадает с тюнинг-значением линзы Cinemachine на `PlayerCamera`; на 16:9 это ≈91° по горизонтали). Читается `CameraZoom` как базовый (не-зумовый) FOV. Сознательно хранится абсолютным значением, а не офсетом; слайдер настроек — целые градусы.
+- `CameraZoom` (`Assets/Scripts/Player/CameraZoom.cs`) — на `PlayerCamera` (CinemachineCamera): держит RMB-зум (линза сужается до `zoomedFOV` = 40°) и применяет настройку FOV: `_defaultFOV = SystemSettings.FieldOfView`, линза перезаписывается каждый кадр, при смене настройки в паузе `SettingsPanelController` дёргает `CameraZoom.RefreshFieldOfView()`. `AspectRatioFov` (на рендер-камере, order 10000) поверх этого корректирует вертикальный FOV под фактическое соотношение сторон — потому настройка вертикальная, а не горизонтальная. Максимальный предел 90° даёт заметное перспективное искажение в узких коридорах («растянутый туннель») — при желании капается в `SystemSettings.MaxFieldOfView`.
+- `ResetToDefaults(includeVideoSettings)` — сброс к дефолтам; громкости, чувствительность и FOV всегда, разрешение/частота кадров/оконный режим — только когда `includeVideoSettings` true (панель показывает видеоблок).
 - `ApplyAtStartup()` — восстановление quality, window mode, разрешения и frame rate при запуске.
 - Дефолтный window mode — borderless `FullScreenWindow`: несовпадающие пропорции letterbox'ятся чёрными полосами вместо растяжения. Exclusive fullscreen никогда не восстанавливается (ремапится в borderless).
 - Разрешение хранится размерами (не индексом списка) — выбор переживает смену монитора; есть fallback на legacy-преф `Settings_ResolutionIndex`.
@@ -230,7 +232,7 @@ Singleton, `[DefaultExecutionOrder(-50)]` — в `Awake` вызывает `Syste
 
 ### Панель настроек Start.unity (`/MainMenuCanvas/SettingsPanel`)
 
-Верхняя часть — звук: слайдеры «ГРОМКОСТЬ МУЗЫКИ», «ГРОМКОСТЬ ЭФФЕКТОВ» и «ЧУВСТВИТЕЛЬНОСТЬ МЫШИ» (с числовым значением справа). Ниже — `VerticalLayout` ( spacing 4, LowerCenter, `MenuHoverEffect` + `MenuSelectionLines`):
+Верхняя часть — звук: слайдеры «ГРОМКОСТЬ МУЗЫКИ», «ГРОМКОСТЬ ЭФФЕКТОВ» и «ЧУВСТВИТЕЛЬНОСТЬ МЫШИ» (с числовым значением справа). Ниже — `VerticalLayout` (spacing 4, LowerCenter, `MenuHoverEffect` + `MenuSelectionLines`):
 
 1. `ResolutionButton` — «РАЗРЕШЕНИЕ: W x H» → `CycleResolution()`
 2. `FrameRateButton` — «КАДРЫ В СЕКУНДУ: N» → `CycleFrameRate()`
@@ -259,8 +261,8 @@ Singleton, `[DefaultExecutionOrder(-50)]` — в `Awake` вызывает `Syste
 
 - Пункты — `Button` с прозрачным фоном (`Image` alpha 0) и `Text (TMP)`: Arial SDF Bold, UpperCase, 26pt, characterSpacing 5. ColorTint вешается на текст (беж `#E6D9B8` → белый на hover), навигация None.
 - Порядок пунктов: Продолжить, Настройки (`SoundSettingsBtn`, ключ `ui.menu.settings`), В главное меню. Панель настроек (`SoundSettingsPanel`) открывается этой кнопкой; заголовок панели — тоже `ui.menu.settings` («НАСТРОЙКИ»).
-- Панель настроек содержит два слайдера громкостей и слайдер `SensitivitySlider` («ЧУВСТВИТЕЛЬНОСТЬ МЫШИ», `ui.settings.sensitivity`, диапазон 0.1–2.0) — все с лейблами с суффиксом «(по умолчанию)», пока значение не менялось; справа от слайдера чувствительности — числовое значение (`ValueText`, формат `0.00`).
-- Кнопка «СБРОСИТЬ НАСТРОЙКИ» (`ResetSettingsBtn`, ключ `ui.settings.reset_sound`, y=-250, сразу под слайдером чувствительности) сбрасывает только громкости и чувствительность: у контроллера паузы `_resetIncludesVideoSettings = false`, видеоблока в панели нет (разрешение, частота кадров и оконный режим — только в Start.unity); «НАЗАД» (`BackBtn`, y=-320) — внизу панели.
+- Панель настроек содержит два слайдера громкостей и слайдер `SensitivitySlider` («ЧУВСТВИТЕЛЬНОСТЬ МЫШИ», `ui.settings.sensitivity`, диапазон 0.1–2.0) — все с лейблами с суффиксом «(по умолчанию)», пока значение не менялось; справа от слайдера чувствительности — числовое значение (`ValueText`, формат `0.00`). FOV-слайдер в стартовом меню сознательно не размещается (теснит кнопку «НАЗАД») — настройка поля зрения живёт только в меню паузы Game.unity.
+- Кнопка «СБРОСИТЬ НАСТРОЙКИ» (`ResetSettingsBtn`, ключ `ui.settings.reset_sound`, y=-322, под FOV-слайдером) сбрасывает громкости, чувствительность и FOV: у контроллера паузы `_resetIncludesVideoSettings = false`, видеоблока в панели нет (разрешение, частота кадров и оконный режим — только в Start.unity); «НАЗАД» (`BackBtn`, y=-378) — внизу панели.
 - Debug-группа `MenuRoot/DebugSection` (Сохранить, Загрузить, Удалить дебаг-сейв, Сбросить прогресс, Выход) с приглушённым заголовком `DEBUG`. Скрытием группы управляет один `DebugButtonsBlocker` на самой `DebugSection` — в не-dev сборках (`#if !UNITY_EDITOR && !DEVELOPMENT_BUILD`) группа целиком деактивируется.
 - На `MenuRoot`: `VerticalLayoutGroup` (spacing 8, MiddleCenter) + `MenuHoverEffect` (slide 10) + `MenuSelectionLines` (Line_Top / Line_Bottom, цвет беж с alpha 0.5) — компоненты переиспользованы из стартового меню, работают на unscaled time, то есть анимируются при `Time.timeScale = 0`.
 - `MenuSelectionLines` выбирает первую кнопку при старте — при открытии паузы линии всегда обрамляют один из пунктов, а не весь список.

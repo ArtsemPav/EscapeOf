@@ -22,6 +22,12 @@ public class SettingsPanelController : MonoBehaviour
     [SerializeField] private TMP_Text _sensitivityLabel;
     [Tooltip("Optional numeric readout (e.g. \"1.25\") shown next to the sensitivity slider.")]
     [SerializeField] private TMP_Text _sensitivityValueLabel;
+    [Header("Field of view")]
+    [Tooltip("Field-of-view slider (player camera vertical FOV in degrees, 45..90).")]
+    [SerializeField] private Slider _fovSlider;
+    [SerializeField] private TMP_Text _fovLabel;
+    [Tooltip("Optional numeric readout (e.g. \"75°\") shown next to the FOV slider.")]
+    [SerializeField] private TMP_Text _fovValueLabel;
     [Tooltip("Optional button that resets all settings (volumes, mouse sensitivity, resolution, frame rate, window mode) to their defaults.")]
     [SerializeField] private Button _resetButton;
     [Tooltip("When false, the reset button clears only audio volumes and mouse sensitivity — for panels without the video block (e.g. the pause menu), so video settings are never changed invisibly.")]
@@ -66,6 +72,14 @@ public class SettingsPanelController : MonoBehaviour
             _sensitivitySlider.onValueChanged.AddListener(SystemSettings.SetMouseSensitivity);
             _sensitivitySlider.onValueChanged.AddListener(_ => RefreshVolumeLabels());
         }
+        if (_fovLabel != null && string.IsNullOrEmpty(_fovBaseText))
+            _fovBaseText = Localization.Get("ui.settings.fov");
+        if (_fovSlider != null)
+        {
+            // Slider works in absolute degrees; min/max come from the slider's own setup.
+            _fovSlider.SetValueWithoutNotify(SystemSettings.FieldOfView);
+            _fovSlider.onValueChanged.AddListener(OnFovSliderChanged);
+        }
         if (_resetButton != null)
             _resetButton.onClick.AddListener(ResetToDefaults);
         if (_languageButton != null)
@@ -86,6 +100,10 @@ public class SettingsPanelController : MonoBehaviour
         if (_musicSlider != null) _musicSlider.onValueChanged.RemoveListener(SystemSettings.SetMusicVolume);
         if (_sfxSlider != null) _sfxSlider.onValueChanged.RemoveListener(SystemSettings.SetSfxVolume);
         if (_sensitivitySlider != null) _sensitivitySlider.onValueChanged.RemoveListener(SystemSettings.SetMouseSensitivity);
+        if (_fovSlider != null)
+        {
+            _fovSlider.onValueChanged.RemoveListener(OnFovSliderChanged);
+        }
         if (_resetButton != null) _resetButton.onClick.RemoveListener(ResetToDefaults);
         if (_languageButton != null) _languageButton.onClick.RemoveListener(CycleLanguage);
         LocalizationSettings.LanguageChanged -= OnLanguageChanged;
@@ -99,6 +117,7 @@ public class SettingsPanelController : MonoBehaviour
         _musicBaseText = _musicLabel != null ? Localization.Get("ui.settings.music_volume") : null;
         _sfxBaseText = _sfxLabel != null ? Localization.Get("ui.settings.sfx_volume") : null;
         _sensitivityBaseText = _sensitivityLabel != null ? Localization.Get("ui.settings.sensitivity") : null;
+        _fovBaseText = _fovLabel != null ? Localization.Get("ui.settings.fov") : null;
         RefreshVolumeLabels();
         RefreshWindowModeLabel();
         RefreshResolutionLabel();
@@ -118,6 +137,7 @@ public class SettingsPanelController : MonoBehaviour
         if (_musicSlider != null) _musicSlider.SetValueWithoutNotify(SystemSettings.MusicVolume);
         if (_sfxSlider != null) _sfxSlider.SetValueWithoutNotify(SystemSettings.SfxVolume);
         if (_sensitivitySlider != null) _sensitivitySlider.SetValueWithoutNotify(SystemSettings.MouseSensitivity);
+        if (_fovSlider != null) _fovSlider.SetValueWithoutNotify(SystemSettings.FieldOfView);
         RefreshVolumeLabels();
         if (includeVideo)
         {
@@ -145,10 +165,26 @@ public class SettingsPanelController : MonoBehaviour
         if (_sensitivityValueLabel != null)
             _sensitivityValueLabel.text = SystemSettings.MouseSensitivity.ToString("0.00",
                 System.Globalization.CultureInfo.InvariantCulture);
+        if (_fovLabel != null)
+            _fovLabel.text = (SystemSettings.IsFieldOfViewDefault ? _fovBaseText + suffix : _fovBaseText);
+        if (_fovValueLabel != null)
+        {
+            _fovValueLabel.text = SystemSettings.FieldOfView.ToString("0",
+                System.Globalization.CultureInfo.InvariantCulture) + "°";
+        }
     }
     private string _musicBaseText;
     private string _sfxBaseText;
     private string _sensitivityBaseText;
+    private string _fovBaseText;
+
+    /// <summary>Pushes the current FOV to the live camera and refreshes the slider labels.</summary>
+    private void OnFovSliderChanged(float value)
+    {
+        SystemSettings.SetFieldOfView(value);
+        CameraZoom.RefreshFieldOfView();
+        RefreshVolumeLabels();
+    }
 
     /// <summary>Switches to the next selectable resolution and applies it immediately.</summary>
     public void CycleResolution()

@@ -46,8 +46,20 @@ public class CameraZoom : MonoBehaviour
             return;
         }
 
-        _defaultFOV = _cinemachineCamera.Lens.FieldOfView;
+        // The player setting is the absolute FOV in degrees and defaults to the tuned lens value.
+        _defaultFOV = SystemSettings.FieldOfView;
         _currentFOV = _defaultFOV;
+    }
+
+    /// <summary>
+    /// Applies a changed field-of-view from the settings menu immediately:
+    /// the default (non-zoom) FOV is recalculated from the saved setting.
+    /// </summary>
+    public static void RefreshFieldOfView()
+    {
+        if (Instance == null || Instance._cinemachineCamera == null) return;
+
+        Instance._defaultFOV = SystemSettings.FieldOfView;
     }
 
     private void Update()
