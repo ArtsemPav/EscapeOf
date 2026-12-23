@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -47,6 +48,11 @@ public class MechanicalLock : MonoBehaviour, ISaveable
     [Header("Rewards")]
     [Tooltip("Items added to inventory after the puzzle is solved. Given one by one.")]
     [SerializeField] private ItemData[] _rewardItems;
+
+    [Header("Reward Events")]
+    [Tooltip("Invoked after the last reward item has been confirmed into the inventory " +
+             "(or skipped — already collected). Wire the fall of a hidden object here.")]
+    [SerializeField] private UnityEvent _onRewardsCollected;
 
     // ── State ───────────────────────────────────────────────────────────────────
 
@@ -283,6 +289,10 @@ public class MechanicalLock : MonoBehaviour, ISaveable
                 }
             }
         }
+
+        // All rewards are in the player's hands now — e.g. drop a hidden object,
+        // knock a painting off the wall, etc.
+        _onRewardsCollected?.Invoke();
     }
 
     // ── Solved Restore ──────────────────────────────────────────────────────────
