@@ -35,7 +35,7 @@ public static class SaveDiagnostics
     }
 
     [BeziAction(
-        "Return the full JSON content of a save file by file name (e.g. slot_0.json).",
+        "Decrypt and return the JSON content of a save file by file name (e.g. slot_0.json).",
         IsReadOnly = true
     )]
     public static string ReadSaveFile(string fileName)
@@ -43,9 +43,9 @@ public static class SaveDiagnostics
         if (fileName.Contains("..") || Path.IsPathRooted(fileName))
             throw new ArgumentException("File name must be a plain file name inside the saves folder.");
         string path = Path.Combine(SavesDir, fileName);
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Save file not found: {path}");
-        return File.ReadAllText(path);
+        if (!SaveCryptography.TryReadEncrypted(path, out string json))
+            throw new FileNotFoundException($"Save file not found or failed to decrypt: {path}");
+        return json;
     }
 
     [BeziAction(

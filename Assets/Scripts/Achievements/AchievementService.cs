@@ -217,11 +217,11 @@ public static class AchievementService
         _loaded = true;
 
         string path = GetFilePath();
-        if (File.Exists(path))
+        if (SaveCryptography.TryReadEncrypted(path, out string json))
         {
             try
             {
-                _state = JsonUtility.FromJson<AchievementSaveData>(File.ReadAllText(path));
+                _state = JsonUtility.FromJson<AchievementSaveData>(json);
             }
             catch (Exception e)
             {
@@ -346,7 +346,7 @@ public static class AchievementService
     {
         try
         {
-            File.WriteAllText(GetFilePath(), JsonUtility.ToJson(_state));
+            SaveCryptography.WriteEncrypted(GetFilePath(), JsonUtility.ToJson(_state));
         }
         catch (Exception e)
         {

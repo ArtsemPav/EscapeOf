@@ -543,7 +543,7 @@ public class SaveManager : MonoBehaviour
     {
         Directory.CreateDirectory(dir);
         RotateBackups(savePath, backupPaths);
-        File.WriteAllText(savePath, json);
+        SaveCryptography.WriteEncrypted(savePath, json);
         Debug.Log($"[SaveManager] Saved slot {slot} → {savePath}");
     }
 
@@ -576,7 +576,10 @@ public class SaveManager : MonoBehaviour
     private bool TryLoadSlot(string path, out bool parsed, bool isBackup)
     {
         parsed = false;
-        if (!TryReadFile(path, out string json))
+
+        // TryReadEncrypted returns false for a missing, corrupted or tampered
+        // file — the caller falls through to the next backup, same as a parse failure.
+        if (!SaveCryptography.TryReadEncrypted(path, out string json))
             return false;
 
         GameSaveData data;
@@ -648,13 +651,6 @@ public class SaveManager : MonoBehaviour
 
     // ── File helpers ──────────────────────────────────────────────────────────
 
-    private static bool TryReadFile(string path, out string content)
-    {
-        if (!File.Exists(path)) { content = null; return false; }
-        try { content = File.ReadAllText(path); return !string.IsNullOrWhiteSpace(content); }
-        catch { content = null; return false; }
-    }
-
     /// <summary>
     /// Rotates backup files. Called from a background thread — all paths must be
     /// pre-computed on the main thread.
@@ -686,7 +682,8 @@ public class SaveManager : MonoBehaviour
     /// </summary>
     public static string PeekEntityData(int slot, string saveId)
     {
-        if (!TryReadFile(Path.Combine(Application.persistentDataPath, SaveFolder, $"{FilePrefix}{slot}{FileExtension}"), out string json))
+        string savePath = Path.Combine(Application.persistentDataPath, SaveFolder, $"{FilePrefix}{slot}{FileExtension}");
+        if (!SaveCryptography.TryReadEncrypted(savePath, out string json))
             return null;
 
         GameSaveData data;
