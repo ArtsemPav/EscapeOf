@@ -20280,6 +20280,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2384499858500058675, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 810812439274498111}
+    - targetCorrespondingSourceObject: {fileID: 2384499858500058675, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 365946052497050978}
   m_SourcePrefab: {fileID: 100100000, guid: 73166540841e3e7448760f987ea2ea3c, type: 3}
 --- !u!4 &1733134772053609486 stripped
 Transform:
@@ -20439,6 +20442,27 @@ MonoBehaviour:
     m_RotationOrder: 4
   _blockFlashlightWhileWorn: 1
   _disableFlashlightLightWhileWorn: 1
+--- !u!114 &365946052497050978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4996006918419718876}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd10e23c0016c2343b2050710d8bead5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HelmetWornRevealer
+  _helmet: {fileID: 810812439274498111}
+  _signs:
+  - {fileID: 4861197761176979143}
+  - {fileID: 7846367482751121063}
+  - {fileID: 7523855188610242244}
+  - {fileID: 6991206430799718185}
+  - {fileID: 3200860447122275394}
+  _yieldToHorn: {fileID: 5562195793535630702}
+  _fadeSpeed: 2
 --- !u!1001 &7231928548275140105
 PrefabInstance:
   m_ObjectHideFlags: 0

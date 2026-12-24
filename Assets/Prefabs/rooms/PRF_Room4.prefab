@@ -11697,12 +11697,28 @@ PrefabInstance:
       value: 0.25
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._delay
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._delay
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._skipOnRestore
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.size
       value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.size
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
@@ -11718,6 +11734,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Mode
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
@@ -11733,7 +11753,7 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1524678079668662652}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
-      propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Target
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 2259827219136812484}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
@@ -11746,6 +11766,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
@@ -11762,11 +11786,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_MethodName
+      value: SetActiveState
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: ActivateAndPlay
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_TargetAssemblyTypeName
-      value: ParticleSystemActivator, Assembly-CSharp
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_BoolArgument
@@ -11777,8 +11805,12 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
+      propertyPath: _actions.Array.data[1]._action.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_BoolArgument
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 855156499441035758, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: _actions.Array.data[0]._action.m_PersistentCalls.m_Calls.Array.data[3].m_Arguments.m_ObjectArgumentAssemblyTypeName
-      value: UnityEngine.Object, UnityEngine
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 1062408467614700750, guid: 3c204e5438d9f1e4382b0472120f1ac7, type: 3}
       propertyPath: m_RenderingLayerMask
@@ -12109,7 +12141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7cfbedc7a72726479d8140140b67d4f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DelayedSaveAfterSettle
-  _settleDelay: 2
+  _settleDelay: 15
 --- !u!114 &4822537288380130497
 MonoBehaviour:
   m_ObjectHideFlags: 0

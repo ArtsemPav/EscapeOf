@@ -98,6 +98,48 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2825888367355455951}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2920040862034503501
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7352100733197470998}
+  - component: {fileID: 8290073981783447614}
+  m_Layer: 0
+  m_Name: OcclusionPortal_ProcFloorVent
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7352100733197470998
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2920040862034503501}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1723673594545706190}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!41 &8290073981783447614
+OcclusionPortal:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2920040862034503501}
+  m_Open: 1
+  m_Center: {x: -0.37584525, y: 0.023020973, z: 0.041153476}
+  m_Size: {x: 2.8571427, y: 4.7940173, z: 0.7539326}
 --- !u!1 &3304512207828917024
 GameObject:
   m_ObjectHideFlags: 0
@@ -9770,11 +9812,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7732762521265395053, guid: 51cdede088e39e340813671e33401883, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 2147483629
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 3106476551492531938, guid: 51cdede088e39e340813671e33401883, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7352100733197470998}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 51cdede088e39e340813671e33401883, type: 3}
 --- !u!4 &1723673594545706190 stripped

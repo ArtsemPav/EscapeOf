@@ -1489,6 +1489,48 @@ MonoBehaviour:
   maxVisibleDistance: 8
   emissionColor: {r: 1.9992802, g: 0.11615046, b: 0, a: 1}
   emissionIntensity: 1
+--- !u!1 &4968307711412337535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4620488410377919855}
+  - component: {fileID: 5084309857093441613}
+  m_Layer: 0
+  m_Name: OcclusionPortal_EastVent
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4620488410377919855
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4968307711412337535}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1825560420873894414}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!41 &5084309857093441613
+OcclusionPortal:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4968307711412337535}
+  m_Open: 1
+  m_Center: {x: -0.13492607, y: -0.034665465, z: 0.020372808}
+  m_Size: {x: 3.4285715, y: 3.714286, z: 2.5714288}
 --- !u!1 &5197570326311887841
 GameObject:
   m_ObjectHideFlags: 0
@@ -3983,7 +4025,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7732762521265395053, guid: 51cdede088e39e340813671e33401883, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 111
+      value: 109
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10825,7 +10867,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 3106476551492531938, guid: 51cdede088e39e340813671e33401883, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4620488410377919855}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 7732762521265395053, guid: 51cdede088e39e340813671e33401883, type: 3}
       insertIndex: -1
@@ -13739,7 +13784,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7732762521265395053, guid: 51cdede088e39e340813671e33401883, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 111
+      value: 109
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
