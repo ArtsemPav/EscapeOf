@@ -1,4 +1,4 @@
-<!-- version: 9 -->
+<!-- version: 10 -->
 
 ## Обзор
 
@@ -23,7 +23,7 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 │       └── TV_CCTV_02        ← корпус телевизора
 ├── ControlRoom
 │   ├── PowerButtons
-│   │   └── Button_S1..S6    ← LoopPuzzleButton, слой Interactable Layer
+│   │   └── Button_S1..S5     ← LoopPuzzleButton, слой Interactable Layer
 │   ├── ColumnButtons
 │   │   └── Button_Q1..Q4    ← PaintingColumnTrigger, слой Interactable Layer
 │   ├── LensButtons
@@ -39,6 +39,8 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 ```
 
 - `LensButtons` для L3 не нужна — синтетический прожектор.
+- Мастер-рубильник S6 удалён: S1–S5 доступны сразу, гейт — общее электричество здания
+(`IPowerConsumer`) и `_requirePower` на `ControlPanel`.
 
 ---
 
@@ -50,9 +52,9 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 | `LensColor.cs`               | Enum: `None / Red / Blue / Yellow / Green`                                                                                                                  |
 | `PaintingSpotlight.cs`       | Прожектор с линзой и синтезом                                                                                                                               |
 | `SpotlightLensButton.cs`     | Кнопка смены линзы: 4 такта (0→1→2→3→0), поворот физического объекта, ISaveable                                                                             |
-| `LoopPuzzleButton.cs`        | Рубильник питания S1–S6, текстурированный emission-гло, блокируется при решении                                                                             |
-| `LoopPuzzlePowerCircuit.cs`  | Схема питания, Lights Out каскад, `LockAllSwitches()`, события `OnPowerChanged` и `OnMasterToggled`                                                         |
-| `LoopPuzzleController.cs`    | Центральный контроллер условий (ISaveable, IPowerConsumer), `AutoSolve()` для читов, `RandomizeColumns()` с инвариантом решаемости, сброс при выключении S6 |
+| `LoopPuzzleButton.cs`        | Рубильник питания S1–S5, текстурированный emission-гло, блокируется при решении                                                                             |
+| `LoopPuzzlePowerCircuit.cs`  | Схема питания, Lights Out каскад, `LockAllSwitches()`, событие `OnPowerChanged`                                                                             |
+| `LoopPuzzleController.cs`    | Центральный контроллер условий (ISaveable, IPowerConsumer), `AutoSolve()` для читов, `RandomizeColumns()` с инвариантом решаемости                          |
 | `LoopPuzzleHiddenDoor.cs`    | Скользящая дверь (ISaveable)                                                                                                                                |
 | `PaintingColumn.cs`          | Ниша с изменяемой высотой (ISaveable), глобальный счётчик `IsAnyMoving`, события `OnMoveFinished` / `OnHeightChanged`                                       |
 | `PaintingColumnTrigger.cs`   | Кнопка смены высоты: glow во время движения, флаги блокировки. `CanInteract() => enabled`                                                                   |
@@ -87,7 +89,7 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 ## Фазы загадки
 
-1. **Питание**: включить S6 (мастер) → нажимать S1–S5 так, чтобы горели все пять (см. «Схема питания»). Пока не все прожекторы запитаны, кнопки высоты картин заблокированы.
+1. **Питание**: нажимать S1–S5 так, чтобы горели все пять (см. «Схема питания»). Доступно сразу после включения общего электричества в здании. Пока не все прожекторы запитаны, кнопки высоты картин заблокированы.
 2. **Символы**: через ТВ-глазок настроить высоты картин (Q1–Q4) и линзы (L1/L2/L4) — все 4 символа должны быть видны одновременно.
 3. **Кинематик**: общая `PuzzleSolvedCinematic` — затемнение, камера на решённую комнату, выезд ящиков-награды, возврат управления, сохранение.
 
@@ -95,7 +97,7 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 ## Схема питания (LoopPuzzlePowerCircuit)
 
-Рубильники S1–S6, S6 — мастер (если выкл., все прожекторы выкл.).
+Рубильники S1–S5, доступны игроку сразу (гейт — общее электричество здания через `IPowerConsumer` и `_requirePower` на ControlPanel).
 
 ### Правила питания — цепочка пар
 
@@ -118,24 +120,19 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 Матрица обратима над GF(2) (ранг 5) — решаема из любого состояния, решение единственно. Решение: **нажать каждую кнопку по одному разу** — каждый рубильник включится трижды (сам + от двух соседей) и останется гореть. Проверяется кнопкой **«Проверить (GF(2) анализ)»** в Inspector.
 
-### Сброс при выключении S6 (`ResetPuzzleState`)
-
-Выключение S6 сбрасывает пазл: S1–S5 гаснут без каскада, колонны возвращаются к стартовым высотам сессии, все символы скрываются.
-
 ### Блокировка при решении
 
-При решении загадки `LoopPuzzlePowerCircuit.LockAllSwitches()` блокирует все S1–S6.
+При решении загадки `LoopPuzzlePowerCircuit.LockAllSwitches()` блокирует все S1–S5.
 
 ---
 
 ## Блокировки взаимодействий
 
-Три независимых источника блокировки `PaintingColumnTrigger` (Q1–Q4):
+Два независимых источника блокировки `PaintingColumnTrigger` (Q1–Q4):
 
 
 | Флаг                    | Причина                      | Кто ставит                                                |
 | ----------------------- | ---------------------------- | --------------------------------------------------------- |
-| `_isLockedByPower`      | S6 выключен                  | `OnMasterToggled` из `LoopPuzzlePowerCircuit`             |
 | `_isLockedBySpotlights` | Не все 4 прожектора запитаны | `OnAllSpotlightsPoweredChanged` из `LoopPuzzleController` |
 | `_isLockedByPuzzle`     | Загадка решена               | `LoopPuzzleController` → `SetLocked(true)`                |
 
@@ -146,7 +143,7 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 Все физические кнопки (`LoopPuzzleButton`, `PaintingColumnTrigger`, `SpotlightLensButton`, `TVChannelButton`) дополнительно проверяют `PuzzleModeController.IsActive` — взаимодействие запрещено, пока игрок не вошёл в режим паззла через ControlPanel. Контроллеры читаются через `LoopPuzzleController.PuzzleMode`. При отсутствии ссылки — обратная совместимость (кнопка работает).
 
-При решении `LoopPuzzleController.LockAllInteractions()` блокирует: S1–S6 (`_powerCircuit.LockAllSwitches()`), выключатель света `_roomLightSwitch`, все Q1–Q4 и линз-кнопки в детях.
+При решении `LoopPuzzleController.LockAllInteractions()` блокирует: S1–S5 (`_powerCircuit.LockAllSwitches()`), выключатель света `_roomLightSwitch`, все Q1–Q4 и линз-кнопки в детях.
 
 ---
 
@@ -175,7 +172,7 @@ bool roomLightOk = !cond.requireRoomLightOff || _roomLightOff;
 | `OnAllSpotlightsPoweredChanged` | `event Action<bool>` | Изменение `AreAllSpotlightsPowered` (true = все горят) |
 
 
-Пересчитывается в `OnAnyStateChanged` / `OnZoneSwitchChanged` / `ResetPuzzleState` / `Start`.
+Пересчитывается в `OnAnyStateChanged` / `OnZoneSwitchChanged` / `Start`.
 
 ### Рандомизация стартовых высот (`RandomizeColumns`)
 
@@ -247,4 +244,4 @@ Play Mode → `PaintPuzzle` → Inspector на `LoopPuzzleController` → **Rese
 
 ## Чит-меню
 
-**Tools → PuzzlesCheats → Solve Paint Puzzle** (Play Mode): `LoopPuzzleController.AutoSolve()` — включает S6, брутфорсом находит комбинацию S1–S5, питающую все прожекторы, ставит линзы и высоты, запускает кинематик.
+**Tools → PuzzlesCheats → Solve Paint Puzzle** (Play Mode): `LoopPuzzleController.AutoSolve()` — брутфорсом находит комбинацию S1–S5, питающую все прожекторы, ставит линзы и высоты, запускает кинематик.

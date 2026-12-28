@@ -4,7 +4,7 @@ using UnityEngine;
 [Serializable]
 public struct SwitchRequirement
 {
-    [Tooltip("Индекс рубильника (0 = S1, последний = S6 мастер).")]
+    [Tooltip("Индекс рубильника (0 = S1).")]
     public int switchIndex;
     [Tooltip("Нужное состояние рубильника.")]
     public bool mustBeOn;
@@ -33,15 +33,14 @@ public struct SwitchAdjacency
 }
 
 /// <summary>
-/// Единый компонент панели рубильников S1–S6:
-///   — S6: кнопка питания. При включении разблокирует S1–S5 и запускает загадку.
-///         При выключении блокирует S1–S5 и гасит все прожекторы.
-///   — S1–S5: Lights Out каскад. Заблокированы до включения S6.
+/// Единый компонент панели рубильников S1–S5:
+///   — S1–S5: Lights Out каскад, все доступны игроку сразу (после включения
+///         общего электричества в здании — гейт через LoopPuzzleController/IPowerConsumer).
 ///   — L1–L4: питание по OR-of-AND правилам, настраивается в Инспекторе.
 /// </summary>
 public class LoopPuzzlePowerCircuit : MonoBehaviour
 {
-    [Header("Рубильники (S1…S5, последний = S6 питание)")]
+    [Header("Рубильники (S1…S5)")]
     [SerializeField] private LoopPuzzleButton[] _switches;
 
     [Header("Логика питания прожекторов")]
@@ -54,57 +53,27 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
     /// <summary>Срабатывает при любом изменении питания прожекторов.</summary>
     public event Action OnPowerChanged;
 
-    /// <summary>Срабатывает при включении или выключении S6 (мастер-рубильника). True = включён.</summary>
-    public event Action<bool> OnMasterToggled;
-
-    /// <summary>True когда мастер-рубильник S6 активен.</summary>
-    public bool IsMasterOn => PowerButton != null && PowerButton.IsActive;
-
     private bool _processingCascade;
 
-    private LoopPuzzleButton PowerButton =>
-        _switches != null && _switches.Length > 0 ? _switches[_switches.Length - 1] : null;
-
-    private int NonMasterCount =>
-        _switches != null ? _switches.Length - 1 : 0;
+    private int SwitchCountInternal =>
+        _switches != null ? _switches.Length : 0;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
     private void Awake()
     {
-        // S1–S5 заблокированы до включения питания.
-        for (int i = 0; i < NonMasterCount; i++)
-            _switches[i]?.SetLocked(true);
-
-        // S6 сразу доступен игроку — это кнопка питания.
-        PowerButton?.SetLocked(false);
-
-        // Подписка на S1–S5.
-        for (int i = 0; i < NonMasterCount; i++)
+        // Подписка на S1–S5 — Lights Out каскад.
+        for (int i = 0; i < SwitchCountInternal; i++)
         {
             int index = i;
             if (_switches[i] != null)
                 _switches[i].OnToggled += _ => HandlePuzzleSwitchToggled(index);
         }
-
-        // Подписка на S6 — запуск/остановка загадки.
-        if (PowerButton != null)
-            PowerButton.OnToggled += HandlePowerToggled;
     }
 
     private void Start() => EvaluateAndApply();
 
     // ── Input handling ─────────────────────────────────────────────────────────
-
-    /// <summary>S6 включён/выключен — разблокировать или заблокировать S1–S5.</summary>
-    private void HandlePowerToggled(bool isOn)
-    {
-        for (int i = 0; i < NonMasterCount; i++)
-            _switches[i]?.SetLocked(!isOn);
-
-        EvaluateAndApply();
-        OnMasterToggled?.Invoke(isOn);
-    }
 
     /// <summary>Один из S1–S5 нажат — применить Lights Out каскад и пересчитать питание.</summary>
     private void HandlePuzzleSwitchToggled(int switchIndex)
@@ -121,7 +90,7 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
 
         _processingCascade = true;
         foreach (int nb in _adjacency[switchIndex].neighborIndices)
-            if (nb >= 0 && nb < NonMasterCount)
+            if (nb >= 0 && nb < SwitchCountInternal)
                 _switches[nb]?.ToggleSilent();
         _processingCascade = false;
     }
@@ -131,12 +100,10 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
     /// <summary>Пересчитывает и применяет питание всех прожекторов.</summary>
     public void EvaluateAndApply()
     {
-        bool powerOn = PowerButton != null && PowerButton.IsActive;
-
         foreach (var config in _spotlightConfigs)
         {
             if (config.spotlight == null) continue;
-            bool powered = powerOn && EvaluateSpotlight(config, GetSwitchState);
+            bool powered = EvaluateSpotlight(config, GetSwitchState);
             config.spotlight.SetPowered(powered);
         }
 
@@ -194,7 +161,7 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
 
     // ── Editor utilities ───────────────────────────────────────────────────────
 
-    /// <summary>Locks all switches including the master S6. Called when the puzzle is solved.</summary>
+    /// <summary>Locks all switches. Called when the puzzle is solved.</summary>
     public void LockAllSwitches()
     {
         if (_switches == null) return;
@@ -202,18 +169,7 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
             sw?.SetLocked(true);
     }
 
-    /// <summary>
-    /// Silently resets S1–S5 to the OFF state without triggering cascade or power events.
-    /// S6 (master) is intentionally left untouched — it stays in whatever state the player set it.
-    /// Called when the player turns off the master to reset the puzzle.
-    /// </summary>
-    public void ResetSwitchesToOff()
-    {
-        for (int i = 0; i < NonMasterCount; i++)
-            _switches[i]?.SetStateSilent(false);
-    }
-
-    public int SwitchCount          => _switches != null ? _switches.Length : 0;
+    public int SwitchCount          => SwitchCountInternal;
     public int SpotlightConfigCount => _spotlightConfigs != null ? _spotlightConfigs.Length : 0;
     public SwitchAdjacency[] Adjacency            => _adjacency;
 
@@ -222,7 +178,7 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
     /// <summary>Строит матрицу смежности для S1–S5. Используется редактором (GF(2) анализ).</summary>
     public bool[,] BuildAdjacencyMatrix()
     {
-        int n = NonMasterCount;
+        int n = SwitchCountInternal;
         var A = new bool[n, n];
         for (int i = 0; i < n; i++) A[i, i] = true;
         if (_adjacency == null) return A;

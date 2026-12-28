@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Button in the control room that advances the height of two linked paintings.
-/// Locked until S6 master switch is powered. Glows while paintings are in motion
-/// and locks all column buttons during that time.
+/// Locked until all spotlights are powered (the switch part of the puzzle is solved).
+/// Glows while paintings are in motion and locks all column buttons during that time.
 /// </summary>
 public class PaintingColumnTrigger : MonoBehaviour, IInteractable
 {
@@ -47,10 +47,9 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
 
     // ── Lock flags (independent reasons to block interaction) ──────────────────
     private bool _isLockedByPuzzle;
-    private bool _isLockedByPower = true; // locked until S6 is ON
     private bool _isLockedBySpotlights = true; // locked until all spotlights are powered
 
-    private bool IsBlocked => _isLockedByPuzzle || _isLockedByPower || _isLockedBySpotlights || PaintingColumn.IsAnyMoving;
+    private bool IsBlocked => _isLockedByPuzzle || _isLockedBySpotlights || PaintingColumn.IsAnyMoving;
 
     // ── Unity Lifecycle ────────────────────────────────────────────────────────
 
@@ -77,17 +76,6 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
         if (_puzzleController == null)
             _puzzleController = GetComponentInParent<LoopPuzzleController>();
 
-        if (_powerCircuit != null)
-        {
-            _powerCircuit.OnMasterToggled += OnMasterPowerToggled;
-            _isLockedByPower = !_powerCircuit.IsMasterOn;
-        }
-        else
-        {
-            _isLockedByPower = false;
-            Debug.LogWarning("[PaintingColumnTrigger] LoopPuzzlePowerCircuit not found in parents. Power lock disabled.", this);
-        }
-
         if (_puzzleController != null)
         {
             _puzzleController.OnAllSpotlightsPoweredChanged += OnAllSpotlightsPoweredChanged;
@@ -107,22 +95,11 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
         UnsubscribeFromColumn(_primaryColumn);
         UnsubscribeFromColumn(_linkedColumn);
 
-        if (_powerCircuit != null)
-            _powerCircuit.OnMasterToggled -= OnMasterPowerToggled;
-
         if (_puzzleController != null)
             _puzzleController.OnAllSpotlightsPoweredChanged -= OnAllSpotlightsPoweredChanged;
     }
 
     // ── Power ──────────────────────────────────────────────────────────────────
-
-    private void OnMasterPowerToggled(bool isOn)
-    {
-        _isLockedByPower = !isOn;
-
-        if (_isLockedByPower)
-            SetGlow(false);
-    }
 
     /// <summary>Called when the "all spotlights powered" state changes.</summary>
     private void OnAllSpotlightsPoweredChanged(bool allPowered)
@@ -202,13 +179,12 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
     public bool   IsPickable()      => false;
     public bool   UseLMBClick       => true;
 
-    /// <summary>Returns localized hints for power/lock/motion states.</summary>
+    /// <summary>Returns localized hints for lock/motion states.</summary>
     public string GetInteractText()
     {
         if (!enabled)                                        return Localization.Get(LocalizationKeys.InteractNoPower);
         if (_isLockedByPuzzle || PaintingColumn.IsAnyMoving) return Localization.Get(LocalizationKeys.InteractLocked);
         if (_isLockedBySpotlights)                           return Localization.Get(LocalizationKeys.InteractLocked);
-        if (_isLockedByPower)                                return Localization.Get(LocalizationKeys.InteractNoPower);
         if (_puzzleMode != null && !_puzzleMode.IsActive)    return Localization.Get(LocalizationKeys.InteractInspect);
         return Localization.Get(string.IsNullOrEmpty(_interactTextKey)
             ? LocalizationKeys.InteractPress

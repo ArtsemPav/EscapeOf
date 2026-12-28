@@ -199,7 +199,7 @@ public class CircuitDiagramWindow : EditorWindow
         tex.filterMode = FilterMode.Point;
         Fill(tex, BgColor);
 
-        int sn = circuit.SwitchCount - 1;
+        int sn = circuit.SwitchCount;
         int ln = circuit.SpotlightConfigCount;
 
         Vector2Int[] swPos = ComputePositions(sn, PadX, SwitchY,    TexW);

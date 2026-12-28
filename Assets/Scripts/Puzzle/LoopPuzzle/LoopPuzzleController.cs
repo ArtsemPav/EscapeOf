@@ -65,7 +65,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     [Tooltip("Column buttons (Q1–Q4). Disabled when general power is off.")]
     [SerializeField] private PaintingColumnTrigger[] _columnButtons;
 
-    [Tooltip("Power switch buttons (S1–S6). Disabled when general power is off.")]
+    [Tooltip("Power switch buttons (S1–S5). Disabled when general power is off.")]
     [SerializeField] private LoopPuzzleButton[] _powerButtons;
 
     [Header("Room Light Zone")]
@@ -127,7 +127,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     private struct SaveData
     {
         public bool   isSolved;
-        public bool[] switchStates;     // S1–S6 states; null when puzzle is not yet solved
+        public bool[] switchStates;     // S1–S5 states; null when puzzle is not yet solved
         public int[]  conditionLenses;  // LensColor cast to int per _conditions entry; -1 = no spotlight
     }
 
@@ -228,8 +228,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     {
         if (_powerCircuit != null)
         {
-            _powerCircuit.OnPowerChanged  += OnAnyStateChanged;
-            _powerCircuit.OnMasterToggled += OnMasterToggled;
+            _powerCircuit.OnPowerChanged += OnAnyStateChanged;
         }
 
         foreach (var cond in _conditions)
@@ -251,8 +250,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     {
         if (_powerCircuit != null)
         {
-            _powerCircuit.OnPowerChanged  -= OnAnyStateChanged;
-            _powerCircuit.OnMasterToggled -= OnMasterToggled;
+            _powerCircuit.OnPowerChanged -= OnAnyStateChanged;
         }
 
         foreach (var cond in _conditions)
@@ -317,12 +315,6 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         OnAllSpotlightsPoweredChanged?.Invoke(allPowered);
     }
 
-    private void OnMasterToggled(bool isOn)
-    {
-        if (!isOn)
-            ResetPuzzleState();
-    }
-
     private void OnZoneSwitchChanged(string zoneId, bool isSwitchedOn)
     {
         if (zoneId != _roomLightZoneId) return;
@@ -354,7 +346,6 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
             {
                 Debug.LogWarning("[LoopPuzzleController] Saved switchStates missing/empty — " +
                                  "restoring via brute-forced solution.");
-                _powerCircuit.SetSwitchSilent(_powerCircuit.SwitchCount - 1, true); // S6 master on
                 bool[] solution = FindSolvingSwitchStates();
                 for (int i = 0; i < solution.Length; i++)
                     _powerCircuit.SetSwitchSilent(i, solution[i]);
@@ -572,23 +563,6 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         Debug.Log("[LoopPuzzleController] Puzzle reset.");
     }
 
-    /// <summary>
-    /// Resets all painting columns to a random non-solution height and resets all S1–S5
-    /// switch states to off. Called automatically when the player turns off the master S6.
-    /// </summary>
-    private void ResetPuzzleState()
-    {
-        // Reset S1–S5 to off without triggering cascade or power events.
-        _powerCircuit?.ResetSwitchesToOff();
-
-        // Reset each column back to its starting position for this session.
-        foreach (var cond in _conditions)
-            cond.column?.ResetToInitialState();
-
-        HideAllSymbols();
-        UpdateAllSpotlightsPowered();
-    }
-
     // ── Cheats ─────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -607,9 +581,6 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
             Debug.LogWarning("[LoopPuzzleCheats] LoopPuzzlePowerCircuit has no switches assigned.");
             return;
         }
-
-        // Turn on S6 (master, last element) silently.
-        _powerCircuit.SetSwitchSilent(_powerCircuit.SwitchCount - 1, true);
 
         // Find a switch combination that powers all spotlights and apply it silently.
         bool[] solution = FindSolvingSwitchStates();
@@ -643,16 +614,16 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     }
 
     /// <summary>
-    /// Brute-forces all 2^5 combinations of S1–S5 to find one that powers all spotlights.
+    /// Brute-forces all 2^N combinations of S1–S5 to find one that powers all spotlights.
     /// </summary>
     private bool[] FindSolvingSwitchStates()
     {
-        int nonMasterCount = _powerCircuit?.SwitchCount - 1 ?? 5;
+        int switchCount = _powerCircuit?.SwitchCount ?? 5;
 
-        for (int mask = 0; mask < (1 << nonMasterCount); mask++)
+        for (int mask = 0; mask < (1 << switchCount); mask++)
         {
-            var states = new bool[nonMasterCount];
-            for (int i = 0; i < nonMasterCount; i++)
+            var states = new bool[switchCount];
+            for (int i = 0; i < switchCount; i++)
                 states[i] = (mask & (1 << i)) != 0;
 
             if (_powerCircuit != null && _powerCircuit.CheckAllPoweredWith(states))
@@ -660,8 +631,8 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         }
 
         Debug.LogWarning("[LoopPuzzleCheats] No valid switch combination found — using all ON.");
-        var fallback = new bool[nonMasterCount];
-        for (int i = 0; i < nonMasterCount; i++) fallback[i] = true;
+        var fallback = new bool[switchCount];
+        for (int i = 0; i < switchCount; i++) fallback[i] = true;
         return fallback;
     }
 }

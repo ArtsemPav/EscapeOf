@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Custom Inspector для LoopPuzzlePowerCircuit.
 /// Показывает: рубильники, матрицу питания прожекторов, матрицу смежности Lights Out,
-/// код разблокировки S6, проверку решаемости и кнопку схемы цепи.
+/// проверку решаемости и кнопку схемы цепи.
 /// </summary>
 [CustomEditor(typeof(LoopPuzzlePowerCircuit))]
 public class LoopPuzzlePowerCircuitEditor : Editor
@@ -78,8 +78,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
         {
             EditorGUILayout.HelpBox(
                 "ОБЗОР\n" +
-                "Компонент управляет загадкой с рубильниками S1–S6 и прожекторами.\n" +
-                "• S6 — кнопка питания. Игрок нажимает первым. Разблокирует S1–S5.\n" +
+                "Компонент управляет загадкой с рубильниками S1–S5 и прожекторами.\n" +
                 "• S1–S5 — загадка Lights Out: каждое нажатие переключает соседей по матрице смежности.\n" +
                 "• Прожекторы — получают питание по правилам OR-of-AND от состояний S1–S5.\n" +
                 "• LoopPuzzleController следит за прожекторами и показывает символы когда все условия выполнены.",
@@ -89,8 +88,6 @@ public class LoopPuzzlePowerCircuitEditor : Editor
             EditorGUILayout.HelpBox(
                 "ШАГ 1 — РУБИЛЬНИКИ\n" +
                 "Перетащи LoopPuzzleButton объекты в список «Рубильники».\n" +
-                "• Последний в списке = S6 (кнопка питания). Всегда доступен игроку.\n" +
-                "• Все остальные = S1..S5. Заблокированы до нажатия S6.\n" +
                 "Порядок важен: индекс в списке = индекс в матрицах ниже.",
                 MessageType.None);
 
@@ -111,8 +108,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
                 "ШАГ 3 — СМЕЖНОСТЬ LIGHTS OUT\n" +
                 "Матрица N×N для S1–S5. Показывает какие рубильники переключаются вместе.\n" +
                 "• Галочка [i, j] = нажатие Si переключает Sj (и наоборот — матрица симметрична).\n" +
-                "• Диагональ (серые ячейки) — самопереключение, всегда включено, не редактируется.\n" +
-                "• S6 не участвует в матрице — он только запускает загадку.\n\n" +
+                "• Диагональ (серые ячейки) — самопереключение, всегда включено, не редактируется.\n\n" +
                 "Совет по сложности:\n" +
                 "  Лёгкая  — каждый рубильник влияет на 1 соседа (цепочка).\n" +
                 "  Средняя — каждый влияет на 2 соседа (звезда или пятиугольник).\n" +
@@ -133,8 +129,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
             EditorGUILayout.Space(4f);
             EditorGUILayout.HelpBox(
                 "ИГРОВОЙ ПРОЦЕСС (что происходит в рантайме)\n" +
-                "1. Игрок нажимает S6 → S1–S5 разблокируются.\n" +
-                "2. Игрок нажимает S1–S5 — каждое нажатие переключает рубильник И его соседей.\n" +
+                "1. Игрок нажимает S1–S5 — каждое нажатие переключает рубильник И его соседей.\n" +
                 "3. Когда нужная комбинация S1–S5 активна → все прожекторы получают питание.\n" +
                 "4. LoopPuzzleController проверяет высоту картин и цвета линз → показывает символы.\n" +
                 "5. Все символы видны → дверь открывается.\n\n" +
@@ -159,7 +154,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
         int count = _switchesProp.arraySize;
         for (int i = 0; i < count; i++)
         {
-            string label = i == count - 1 ? $"S{i + 1} (Мастер)" : $"S{i + 1}";
+            string label = $"S{i + 1}";
             EditorGUILayout.PropertyField(_switchesProp.GetArrayElementAtIndex(i), new GUIContent(label));
         }
         EditorGUI.indentLevel--;
@@ -182,10 +177,9 @@ public class LoopPuzzlePowerCircuitEditor : Editor
     private void DrawSpotlightMatrixSection()
     {
         EditorGUILayout.LabelField("Логика питания прожекторов", _headerStyle);
-        EditorGUILayout.HelpBox("S6 мастер управляет всеми прожекторами глобально — здесь не нужен.", MessageType.None);
         EditorGUILayout.Space(4f);
 
-        int switchCount = _switchesProp.arraySize - 1; // S1–S5, мастер S6 исключён
+        int switchCount = _switchesProp.arraySize;
 
         DrawHeaderRow(switchCount);
         EditorGUILayout.Space(1f);
@@ -299,13 +293,13 @@ public class LoopPuzzlePowerCircuitEditor : Editor
     {
         EditorGUILayout.LabelField("Lights Out — смежность S1–S5", _headerStyle);
         EditorGUILayout.HelpBox(
-            "✓ в ячейке [i,j]: нажатие Si переключает Sj (и наоборот). Мастер S6 не включается.",
+            "✓ в ячейке [i,j]: нажатие Si переключает Sj (и наоборот).",
             MessageType.None);
 
-        int n = _switchesProp.arraySize - 1; // exclude master
-        if (n <= 0) { EditorGUILayout.LabelField("Добавь хотя бы 2 рубильника + мастер."); return; }
+        int n = _switchesProp.arraySize;
+        if (n <= 0) { EditorGUILayout.LabelField("Добавь хотя бы 2 рубильника."); return; }
 
-        // Sync adjacency array size to n (non-master switches only).
+        // Sync adjacency array size to n.
         while (_adjacencyProp.arraySize < n)
             _adjacencyProp.InsertArrayElementAtIndex(_adjacencyProp.arraySize);
         while (_adjacencyProp.arraySize > n)
@@ -322,7 +316,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
             }
         }
 
-        string[] names = GetNonMasterNames(n);
+        string[] names = GetSwitchNames(n);
         const float colW = 34f, labelW = 36f;
 
         Rect headerRect = GUILayoutUtility.GetRect(0, 20f, GUILayout.ExpandWidth(true));
@@ -374,12 +368,12 @@ public class LoopPuzzlePowerCircuitEditor : Editor
     private void RunSolvabilityCheck()
     {
         var circuit = (LoopPuzzlePowerCircuit)target;
-        int n = circuit.SwitchCount - 1; // exclude master
+        int n = circuit.SwitchCount;
 
         if (n <= 0) { _solvabilityResult = "Нет рубильников S1–S5."; _resultType = MessageType.Warning; return; }
 
         bool[,] A      = circuit.BuildAdjacencyMatrix();
-        string[] names = GetNonMasterNames(n);
+        string[] names = GetSwitchNames(n);
         var solutions  = new List<(bool[] target, bool[] presses)>();
 
         for (int mask = 0; mask < (1 << n); mask++)
@@ -457,7 +451,7 @@ public class LoopPuzzlePowerCircuitEditor : Editor
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private string[] GetNonMasterNames(int n)
+    private string[] GetSwitchNames(int n)
     {
         var names = new string[n];
         for (int i = 0; i < n; i++)

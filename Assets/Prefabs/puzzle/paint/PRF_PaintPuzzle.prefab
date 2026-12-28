@@ -1181,6 +1181,7 @@ MonoBehaviour:
   _linkedColumn: {fileID: 7086194405999201919}
   _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
+  _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 5162125523090954578}
   _activeEmissionColor: {r: 0, g: 4, b: 0.5, a: 1}
 --- !u!114 &1887596240702813922
@@ -1248,6 +1249,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
+  _puzzleMode: {fileID: 0}
   _interactTextKey: ui.interact.press
   _indicatorRenderer: {fileID: 5157297412256309606}
   _activeEmissionColor: {r: 1.3350784, g: 1, b: 0.125, a: 1}
@@ -1317,6 +1319,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpotlightLensButton
   _saveId: lens_button_l1
+  _puzzleMode: {fileID: 0}
   _targetSpotlight: {fileID: 7064839951918518178}
   _lensOptions: 00000000010000000200000003000000
   _rotationTarget: {fileID: 7259635786211682476}
@@ -1411,6 +1414,7 @@ MonoBehaviour:
   _linkedColumn: {fileID: 7687367833783525825}
   _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
+  _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 6539864418436444874}
   _activeEmissionColor: {r: 0, g: 4, b: 0.5, a: 1}
 --- !u!114 &9177347861662912113
@@ -1478,6 +1482,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
+  _puzzleMode: {fileID: 0}
   _interactTextKey: ui.interact.press
   _indicatorRenderer: {fileID: 1914297651597535118}
   _activeEmissionColor: {r: 2.6282716, g: 1.9999999, b: 0.24999999, a: 1}
@@ -1659,6 +1664,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpotlightLensButton
   _saveId: lens_button_l4
+  _puzzleMode: {fileID: 0}
   _targetSpotlight: {fileID: 7128994473844723188}
   _lensOptions: 00000000010000000200000003000000
   _rotationTarget: {fileID: 9007357106752146885}
@@ -1713,6 +1719,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
+  _puzzleMode: {fileID: 0}
   _interactTextKey: ui.interact.press
   _indicatorRenderer: {fileID: 8922526863614252657}
   _activeEmissionColor: {r: 1.3350784, g: 1, b: 0.125, a: 1}
@@ -1837,6 +1844,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
+  _puzzleMode: {fileID: 0}
   _interactTextKey: ui.interact.press
   _indicatorRenderer: {fileID: 8863367168427359437}
   _activeEmissionColor: {r: 1.3350784, g: 1, b: 0.125, a: 1}
@@ -2191,6 +2199,7 @@ MonoBehaviour:
   _linkedColumn: {fileID: 7390986345540793785}
   _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
+  _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 8873615411134961946}
   _activeEmissionColor: {r: 0, g: 4, b: 0.5, a: 1}
 --- !u!114 &218885435589719993
@@ -2293,6 +2302,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpotlightLensButton
   _saveId: lens_button_l2
+  _puzzleMode: {fileID: 0}
   _targetSpotlight: {fileID: 4936152466462621151}
   _lensOptions: 00000000010000000200000003000000
   _rotationTarget: {fileID: 4133572015854289968}
@@ -2548,6 +2558,7 @@ MonoBehaviour:
   _linkedColumn: {fileID: 683056081512729685}
   _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
+  _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 8906530400041205253}
   _activeEmissionColor: {r: 0, g: 4, b: 0.5, a: 1}
 --- !u!114 &5745165123255214120
@@ -2603,7 +2614,6 @@ Transform:
   - {fileID: 2555841452485426209}
   - {fileID: 3417664117006390}
   - {fileID: 995129174933693558}
-  - {fileID: 8032905240607415099}
   m_Father: {fileID: 9074223097428472622}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8813692723387152574
@@ -2758,75 +2768,6 @@ MonoBehaviour:
   _synthesisInputs:
   - {fileID: 4936152466462621151}
   - {fileID: 7128994473844723188}
---- !u!1 &8860309643382387350
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8032905240607415099}
-  - component: {fileID: 4800968154175604420}
-  - component: {fileID: 1701056390869288489}
-  m_Layer: 6
-  m_Name: Button_S6_Master
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8032905240607415099
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8860309643382387350}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.18, z: 0.188}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 5093137311951457247}
-  m_Father: {fileID: 7715859968919304762}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4800968154175604420
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8860309643382387350}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
-  _interactTextKey: ui.interact.press
-  _indicatorRenderer: {fileID: 6869863182885153151}
-  _activeEmissionColor: {r: 0.5, g: 0.068627454, b: 0.0039215684, a: 1}
-  _lockedEmissionColor: {r: 0, g: 0, b: 0, a: 1}
---- !u!114 &1701056390869288489
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8860309643382387350}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 17e1d2658ff02cc45a26050cb688e1c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ButtonPressAnimation
-  _pressTarget: {fileID: 5000037571580969338}
-  _axis: 1
-  _pressDepth: 0.15
-  _pressDuration: 0.06
-  _returnDuration: 0.12
-  _pressClip: {fileID: 0}
-  _pressVolume: 1
 --- !u!1 &8911920934317523027
 GameObject:
   m_ObjectHideFlags: 0
@@ -2904,6 +2845,8 @@ GameObject:
   - component: {fileID: 3542249403799936000}
   - component: {fileID: 3147916580290794970}
   - component: {fileID: 7030334665398355566}
+  - component: {fileID: 6423086667127820388}
+  - component: {fileID: 3754353824495360666}
   m_Layer: 0
   m_Name: PRF_PaintPuzzle
   m_TagString: Untagged
@@ -2966,7 +2909,6 @@ MonoBehaviour:
   - {fileID: 1033431494287666360}
   - {fileID: 1453712758635715956}
   - {fileID: 8245568899672544675}
-  - {fileID: 4800968154175604420}
   _roomLightZoneId: painting_room
   _conditions:
   - column: {fileID: 7390986345540793785}
@@ -3012,7 +2954,112 @@ MonoBehaviour:
   - {fileID: 1033431494287666360}
   - {fileID: 1453712758635715956}
   - {fileID: 8245568899672544675}
-  - {fileID: 4800968154175604420}
+  _spotlightConfigs:
+  - spotlight: {fileID: 7064839951918518178}
+    activationRules:
+    - requirements:
+      - switchIndex: 0
+        mustBeOn: 1
+      - switchIndex: 1
+        mustBeOn: 1
+  - spotlight: {fileID: 4936152466462621151}
+    activationRules:
+    - requirements:
+      - switchIndex: 1
+        mustBeOn: 1
+      - switchIndex: 2
+        mustBeOn: 1
+  - spotlight: {fileID: 5245477616140063485}
+    activationRules:
+    - requirements:
+      - switchIndex: 2
+        mustBeOn: 1
+      - switchIndex: 3
+        mustBeOn: 1
+  - spotlight: {fileID: 7128994473844723188}
+    activationRules:
+    - requirements:
+      - switchIndex: 3
+        mustBeOn: 1
+      - switchIndex: 4
+        mustBeOn: 1
+  _adjacency:
+  - neighborIndices: 0100000004000000
+  - neighborIndices: 0000000002000000
+  - neighborIndices: 0100000003000000
+  - neighborIndices: 0200000004000000
+  - neighborIndices: 0300000000000000
+--- !u!114 &6423086667127820388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9003559680963951439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 526f7d73030ccef47a85a9cec7e800fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzlePowerCircuit
+  _switches:
+  - {fileID: 4314488219611226966}
+  - {fileID: 7183655110666155923}
+  - {fileID: 1033431494287666360}
+  - {fileID: 1453712758635715956}
+  - {fileID: 8245568899672544675}
+  _spotlightConfigs:
+  - spotlight: {fileID: 7064839951918518178}
+    activationRules:
+    - requirements:
+      - switchIndex: 0
+        mustBeOn: 1
+      - switchIndex: 1
+        mustBeOn: 1
+  - spotlight: {fileID: 4936152466462621151}
+    activationRules:
+    - requirements:
+      - switchIndex: 1
+        mustBeOn: 1
+      - switchIndex: 2
+        mustBeOn: 1
+  - spotlight: {fileID: 5245477616140063485}
+    activationRules:
+    - requirements:
+      - switchIndex: 2
+        mustBeOn: 1
+      - switchIndex: 3
+        mustBeOn: 1
+  - spotlight: {fileID: 7128994473844723188}
+    activationRules:
+    - requirements:
+      - switchIndex: 3
+        mustBeOn: 1
+      - switchIndex: 4
+        mustBeOn: 1
+  _adjacency:
+  - neighborIndices: 0100000004000000
+  - neighborIndices: 0000000002000000
+  - neighborIndices: 0100000003000000
+  - neighborIndices: 0200000004000000
+  - neighborIndices: 0300000000000000
+--- !u!114 &3754353824495360666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9003559680963951439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 526f7d73030ccef47a85a9cec7e800fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzlePowerCircuit
+  _switches:
+  - {fileID: 4314488219611226966}
+  - {fileID: 7183655110666155923}
+  - {fileID: 1033431494287666360}
+  - {fileID: 1453712758635715956}
+  - {fileID: 8245568899672544675}
   _spotlightConfigs:
   - spotlight: {fileID: 7064839951918518178}
     activationRules:
@@ -3094,6 +3141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c685c8eaeec2d8459853a2a57319384, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleButton
+  _puzzleMode: {fileID: 0}
   _interactTextKey: ui.interact.press
   _indicatorRenderer: {fileID: 1429216344367028446}
   _activeEmissionColor: {r: 1.3350784, g: 1, b: 0.125, a: 1}
@@ -3341,94 +3389,6 @@ Transform:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4234876117426558225, guid: 4688aaaa6ab720a45b9094365e6993a3, type: 3}
   m_PrefabInstance: {fileID: 1556147141295139191}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &1842410041535055185
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 8032905240607415099}
-    m_Modifications:
-    - target: {fileID: 2356527299735016669, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 3376342968614588098, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_Name
-      value: Pwerbutton
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.08924547
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.08924547
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.08924547
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.019
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.004
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.48783684
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0.51187426
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.51187426
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0.48783684
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 92.755005
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: -90
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
---- !u!4 &5000037571580969338 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6697483240749368363, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-  m_PrefabInstance: {fileID: 1842410041535055185}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &5093137311951457247 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6863480666733465230, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-  m_PrefabInstance: {fileID: 1842410041535055185}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &6869863182885153151 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 5100086890756320302, guid: 368a5a9be8ea4cc4ca0094058e727151, type: 3}
-  m_PrefabInstance: {fileID: 1842410041535055185}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2080065682650355239
 PrefabInstance:
@@ -4989,6 +4949,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TVChannelButton
   _controller: {fileID: 75542066808570568}
+  _puzzleMode: {fileID: 0}
 --- !u!114 &2115358366482188103
 MonoBehaviour:
   m_ObjectHideFlags: 0
