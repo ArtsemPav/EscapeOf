@@ -32,7 +32,8 @@ public class ItemInspector : MonoBehaviour
     [SerializeField] private TextMeshProUGUI descriptionText;
 
     [Header("Rotation")]
-    [SerializeField] private float rotationSpeed = 180f;
+    [Tooltip("Degrees of rotation per pixel of mouse movement (same model as InventoryItemPreview).")]
+    [SerializeField] private float dragRotationDegreesPerPixel = 0.5f;
     [Tooltip("Initial euler rotation applied to the model when inspection opens. Gives a 3/4 perspective look by default.")]
     [SerializeField] private Vector3 initialRotation = new Vector3(15f, -35f, 0f);
 
@@ -185,9 +186,9 @@ private bool _ignoreInputThisFrame;
             {
                 Vector2 delta = Mouse.current.delta.ReadValue();
                 if (_currentItem == null || !_currentItem.lockRotationY)
-                    _inspectionPivot.transform.Rotate(Vector3.up,    -delta.x * rotationSpeed * Time.deltaTime, Space.World);
+                    _inspectionPivot.transform.Rotate(Vector3.up,    -delta.x * dragRotationDegreesPerPixel, Space.World);
                 if (_currentItem == null || !_currentItem.lockRotationX)
-                    _inspectionPivot.transform.Rotate(Vector3.right,  delta.y * rotationSpeed * Time.deltaTime, Space.World);
+                    _inspectionPivot.transform.Rotate(Vector3.right,  delta.y * dragRotationDegreesPerPixel, Space.World);
             }
             else if (_currentItem == null || (!_currentItem.disableIdleSpin && !_currentItem.lockRotationY))
             {
@@ -222,9 +223,9 @@ private bool _ignoreInputThisFrame;
             // Manual rotation while dragging.
             Vector2 delta = Mouse.current.delta.ReadValue();
             if (_currentItem == null || !_currentItem.lockRotationY)
-                _inspectionPivot.transform.Rotate(Vector3.up,    -delta.x * rotationSpeed * Time.deltaTime, Space.World);
+                _inspectionPivot.transform.Rotate(Vector3.up,    -delta.x * dragRotationDegreesPerPixel, Space.World);
             if (_currentItem == null || !_currentItem.lockRotationX)
-                _inspectionPivot.transform.Rotate(Vector3.right,  delta.y * rotationSpeed * Time.deltaTime, Space.World);
+                _inspectionPivot.transform.Rotate(Vector3.right,  delta.y * dragRotationDegreesPerPixel, Space.World);
         }
         else if (_currentItem == null || (!_currentItem.disableIdleSpin && !_currentItem.lockRotationY))
         {
