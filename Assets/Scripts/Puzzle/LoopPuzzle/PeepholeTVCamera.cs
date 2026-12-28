@@ -54,6 +54,7 @@ public class PeepholeTVCamera : MonoBehaviour
 
     private RenderTexture _renderTexture;
     private Material      _screenMaterial;
+    private Material      _blackoutMaterial;
     private int           _currentIndex;
 
     private static readonly int EmissionStrengthID = Shader.PropertyToID("_EmissionStrength");
@@ -101,6 +102,9 @@ public class PeepholeTVCamera : MonoBehaviour
         if (_screenMaterial != null)
             Destroy(_screenMaterial);
 
+        if (_blackoutMaterial != null)
+            Destroy(_blackoutMaterial);
+
         if (_renderTexture != null)
         {
             _renderTexture.Release();
@@ -119,7 +123,7 @@ public class PeepholeTVCamera : MonoBehaviour
         // Skips on first Awake call (cameras not yet set up).
         if (_cameras == null || _cameras.Count == 0 || _renderTexture == null) return;
         ActivateCamera(_currentIndex);
-        RestoreScreen();
+        SetScreenMaterial(_screenMaterial);
     }
 
     /// <summary>
@@ -140,37 +144,19 @@ public class PeepholeTVCamera : MonoBehaviour
         }
 
         // Replace the screen material with a black one — no texture, no emission.
-        if (_screenRenderer != null)
-        {
-            var blackMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            blackMat.name = "TVScreen_Blackout";
-            blackMat.SetColor("_BaseColor", Color.black);
-            blackMat.SetColor("_EmissionColor", Color.black);
-            blackMat.DisableKeyword("_EMISSION");
-
-            var mats = _screenRenderer.sharedMaterials;
-            if (_materialIndex >= 0 && _materialIndex < mats.Length)
-            {
-                mats[_materialIndex] = blackMat;
-                _screenRenderer.materials = mats;
-            }
-        }
+        SetScreenMaterial(GetBlackoutMaterial());
     }
 
-    /// <summary>
-    /// Restores the runtime RT material on the screen and re-enables the active camera.
-    /// </summary>
-    private void RestoreScreen()
+    /// <summary>Returns the black screen material, created once and reused for every power cut.</summary>
+    private Material GetBlackoutMaterial()
     {
-        if (_screenRenderer != null && _screenMaterial != null)
-        {
-            var mats = _screenRenderer.sharedMaterials;
-            if (_materialIndex >= 0 && _materialIndex < mats.Length)
-            {
-                mats[_materialIndex] = _screenMaterial;
-                _screenRenderer.materials = mats;
-            }
-        }
+        if (_blackoutMaterial != null) return _blackoutMaterial;
+
+        _blackoutMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "TVScreen_Blackout" };
+        _blackoutMaterial.SetColor("_BaseColor", Color.black);
+        _blackoutMaterial.SetColor(EmissionColorID, Color.black);
+        _blackoutMaterial.DisableKeyword("_EMISSION");
+        return _blackoutMaterial;
     }
 
 #if UNITY_EDITOR
@@ -278,8 +264,15 @@ public class PeepholeTVCamera : MonoBehaviour
         _screenMaterial.SetTexture("_BaseMap", _renderTexture);
         SyncMaterialProperties();
 
-        var mats = _screenRenderer.sharedMaterials;
+        SetScreenMaterial(_screenMaterial);
+    }
 
+    /// <summary>Puts the material into the configured slot of the screen renderer.</summary>
+    private void SetScreenMaterial(Material material)
+    {
+        if (_screenRenderer == null || material == null) return;
+
+        var mats = _screenRenderer.sharedMaterials;
         if (_materialIndex < 0 || _materialIndex >= mats.Length)
         {
             Debug.LogError($"[PeepholeTVCamera] Material index {_materialIndex} is out of range " +
@@ -287,8 +280,8 @@ public class PeepholeTVCamera : MonoBehaviour
             return;
         }
 
-        mats[_materialIndex]      = _screenMaterial;
-        _screenRenderer.materials = mats;
+        mats[_materialIndex]            = material;
+        _screenRenderer.sharedMaterials = mats;
     }
 
     /// <summary>

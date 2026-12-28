@@ -15,8 +15,6 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
     [Header("Save")]
     [SerializeField] private string _saveId = "lens_button_unique_id";
 
-    [Header("Interaction")]
-
     [Header("Puzzle Mode")]
     [Tooltip("PuzzleModeController this button belongs to. The button only responds while that puzzle mode is active. If not assigned, taken from the LoopPuzzleController in parents.")]
     [SerializeField] private PuzzleModeController _puzzleMode;
@@ -73,6 +71,10 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
         if (_rotationTarget == null)
             _rotationTarget = transform;
 
+        // Not in Start: without general power the button is disabled before Start runs.
+        SnapRotation();
+        ApplyCurrentLens();
+
         SaveManager.Instance?.Register(this);
     }
 
@@ -83,9 +85,6 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
             var controller = GetComponentInParent<LoopPuzzleController>(true);
             _puzzleMode = controller != null ? controller.PuzzleMode : null;
         }
-
-        SnapRotation();
-        ApplyCurrentLens();
     }
 
     private void OnDestroy()
@@ -103,6 +102,9 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
     {
         // Puzzle mode gate: the button only responds inside the puzzle view.
         if (_puzzleMode != null && !_puzzleMode.IsActive) return;
+
+        // General power off (enabled set by LoopPuzzleController.OnPowerStateChanged).
+        if (!enabled) return;
         if (_isLocked) return;
 
         _currentStep = (_currentStep + 1) % StepCount;
@@ -115,9 +117,12 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
 
     public bool   IsPickable()        => false;
     public bool   UseLMBClick         => true;
-    /// <summary>Returns localized lens/blocked hints.</summary>
+    /// <summary>Returns localized power/blocked/lens hints.</summary>
     public string GetInteractText()
     {
+        if (!enabled)
+            return Localization.Get(LocalizationKeys.InteractNoPower);
+
         if (_isLocked)
             return Localization.Get(LocalizationKeys.InteractBlocked);
 
@@ -183,7 +188,7 @@ public class SpotlightLensButton : MonoBehaviour, IInteractable, ISaveable
     {
         if (_lensOptions == null || _lensOptions.Length == 0) return;
         var lens = _lensOptions[Mathf.Clamp(_currentStep, 0, _lensOptions.Length - 1)];
-        _targetSpotlight?.SetLens(lens);
+        if (_targetSpotlight != null) _targetSpotlight.SetLens(lens);
     }
 }
 

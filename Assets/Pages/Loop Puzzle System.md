@@ -1,8 +1,8 @@
-<!-- version: 10 -->
+<!-- version: 13 -->
 
 ## Обзор
 
-Головоломка «Комната с картинами» (`PaintPuzzle`). Игрок стоит в комнате управления и через глазок наблюдает за комнатой с четырьмя нишами (Q1–Q4). Задача — настроить высоту картин, цвет линз прожекторов и схему питания так, чтобы на всех четырёх полотнах одновременно проявились скрытые символы. Когда все символы видны, открывается скрытая дверь.
+Головоломка «Комната с картинами» (`PaintPuzzle`). Игрок стоит в комнате управления и через глазок наблюдает за комнатой с четырьмя нишами (Q1–Q4). Задача — настроить высоту картин, цвет линз прожекторов и схему питания так, чтобы на всех четырёх полотнах одновременно проявились скрытые символы. Когда все символы видны, запускается кинематик и открываются ящики с наградой.
 
 ---
 
@@ -26,9 +26,8 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 │   │   └── Button_S1..S5     ← LoopPuzzleButton, слой Interactable Layer
 │   ├── ColumnButtons
 │   │   └── Button_Q1..Q4    ← PaintingColumnTrigger, слой Interactable Layer
-│   ├── LensButtons
-│   │   └── Button_L1..L4*   ← SpotlightLensButton, слой Interactable Layer
-│   └── HiddenDoor            ← LoopPuzzleHiddenDoor
+│   └── LensButtons
+│       └── Button_L1..L4*   ← SpotlightLensButton, слой Interactable Layer
 └── PaintingRoom
     ├── Spotlights
     │   └── Spotlight_L1..L4  ← PaintingSpotlight
@@ -53,14 +52,12 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 | `PaintingSpotlight.cs`       | Прожектор с линзой и синтезом                                                                                                                               |
 | `SpotlightLensButton.cs`     | Кнопка смены линзы: 4 такта (0→1→2→3→0), поворот физического объекта, ISaveable                                                                             |
 | `LoopPuzzleButton.cs`        | Рубильник питания S1–S5, текстурированный emission-гло, блокируется при решении                                                                             |
-| `LoopPuzzlePowerCircuit.cs`  | Схема питания, Lights Out каскад, `LockAllSwitches()`, событие `OnPowerChanged`                                                                             |
-| `LoopPuzzleController.cs`    | Центральный контроллер условий (ISaveable, IPowerConsumer), `AutoSolve()` для читов, `RandomizeColumns()` с инвариантом решаемости                          |
-| `LoopPuzzleHiddenDoor.cs`    | Скользящая дверь (ISaveable)                                                                                                                                |
+| `LoopPuzzlePowerCircuit.cs`  | Схема питания, Lights Out каскад, `SetAllSwitchesLocked()`, событие `OnPowerChanged`                                                                             |
+| `LoopPuzzleController.cs`    | Центральный контроллер условий (ISaveable, IPowerConsumer), `AutoSolve()` для читов, `RandomizeColumns()` с минимальной дистанцией до решения                          |
 | `PaintingColumn.cs`          | Ниша с изменяемой высотой (ISaveable), глобальный счётчик `IsAnyMoving`, события `OnMoveFinished` / `OnHeightChanged`                                       |
-| `PaintingColumnTrigger.cs`   | Кнопка смены высоты: glow во время движения, флаги блокировки. `CanInteract() => enabled`                                                                   |
-| `PaintingRoomLightSwitch.cs` | Выключатель света, блокируется при решении                                                                                                                  |
+| `PaintingColumnTrigger.cs`   | Кнопка смены высоты: glow во время движения, флаги блокировки. Без питания `Interact()` выходит по `enabled`                                                                   |
 | `SymbolFader.cs`             | Плавное появление символа с настраиваемым HDR-цветом свечения                                                                                               |
-| `LightsOutPanel.cs`          | Кастомный Inspector для `LoopPuzzlePowerCircuit` — визуальный редактор матрицы смежности (в `Assets/Scripts/Editor/`)                                       |
+| `LoopPuzzlePowerCircuitEditor.cs`          | Кастомный Inspector для `LoopPuzzlePowerCircuit` — визуальный редактор матрицы смежности (в `Assets/Scripts/Editor/`)                                       |
 | `SolvedLightFade.cs`         | Плавный фейд света решённой комнаты (`SolvedLight`)                                                                                                         |
 | `ButtonPressAnimation.cs`    | Физическое нажатие кнопки                                                                                                                                   |
 | `PeepholeTVCamera.cs`        | RenderTexture, циклический переключатель TV-камер, TVGlitch-материал на экране, blackout при отсутствии питания                                             |
@@ -116,13 +113,15 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 ### Lights Out — кольцо C5
 
-Нажатие рубильника переключает его самого и двух соседей по кольцу (S1↔S2↔S3↔S4↔S5↔S1). Матрица задаётся в Inspector через визуальный редактор `LightsOutPanel`.
+Нажатие рубильника переключает его самого и двух соседей по кольцу (S1↔S2↔S3↔S4↔S5↔S1). Матрица задаётся в Inspector через визуальный редактор `LoopPuzzlePowerCircuitEditor`.
+
+На корне загадки должен быть ровно один `LoopPuzzlePowerCircuit`. Каждая копия сама применяет каскад, и при чётном числе копий соседние рубильники перестают переключаться. От случайных дублей защищает `[DisallowMultipleComponent]`.
 
 Матрица обратима над GF(2) (ранг 5) — решаема из любого состояния, решение единственно. Решение: **нажать каждую кнопку по одному разу** — каждый рубильник включится трижды (сам + от двух соседей) и останется гореть. Проверяется кнопкой **«Проверить (GF(2) анализ)»** в Inspector.
 
 ### Блокировка при решении
 
-При решении загадки `LoopPuzzlePowerCircuit.LockAllSwitches()` блокирует все S1–S5.
+При решении загадки `LoopPuzzlePowerCircuit.SetAllSwitchesLocked(true)` блокирует все S1–S5.
 
 ---
 
@@ -143,7 +142,7 @@ PaintPuzzle                   ← LoopPuzzlePowerCircuit, LoopPuzzleController (
 
 Все физические кнопки (`LoopPuzzleButton`, `PaintingColumnTrigger`, `SpotlightLensButton`, `TVChannelButton`) дополнительно проверяют `PuzzleModeController.IsActive` — взаимодействие запрещено, пока игрок не вошёл в режим паззла через ControlPanel. Контроллеры читаются через `LoopPuzzleController.PuzzleMode`. При отсутствии ссылки — обратная совместимость (кнопка работает).
 
-При решении `LoopPuzzleController.LockAllInteractions()` блокирует: S1–S5 (`_powerCircuit.LockAllSwitches()`), выключатель света `_roomLightSwitch`, все Q1–Q4 и линз-кнопки в детях.
+При решении `LoopPuzzleController.SetInteractionsLocked(true)` блокирует: S1–S5 (`_powerCircuit.SetAllSwitchesLocked()`), все Q1–Q4 и линз-кнопки в детях.
 
 ---
 
@@ -161,7 +160,11 @@ bool colorOk     = cond.spotlight == null || cond.requiredColor == LensColor.Non
 bool roomLightOk = !cond.requireRoomLightOff || _roomLightOff;
 ```
 
-Проверка откладывается пока `PaintingColumn.IsAnyMoving`.
+Условие считает один метод `IsConditionMet()`: по нему и показываются символы, и проверяется победа. Проверка победы откладывается, пока `PaintingColumn.IsAnyMoving`.
+
+`SymbolFader` кэшируются в `Awake`. Повторный `Show()` / `Hide()` в том же состоянии не перезапускает фейд.
+
+Если картину выключить посреди движения (например, при выгрузке сцены), `PaintingColumn.OnDisable` завершает движение и уменьшает общий счётчик. Иначе кнопки высоты остались бы заблокированными.
 
 ### Событие «все прожекторы запитаны»
 
@@ -176,7 +179,18 @@ bool roomLightOk = !cond.requireRoomLightOff || _roomLightOff;
 
 ### Рандомизация стартовых высот (`RandomizeColumns`)
 
-Высоты колонн рандомизируются с сохранением инварианта решаемости `(h0 − h1 + h2 − h3) mod 3` относительно решения. Колонны, загруженные из сейва (`WasLoaded`), не рандомизируются.
+Каждая кнопка двигает две картины на шаг вверх (Low → Mid → High → Low):
+
+| Кнопка | Картины |
+| ------ | ------- |
+| Q1     | Q1 + Q2 |
+| Q2     | Q2 + Q3 |
+| Q3     | Q3 + Q4 |
+| Q4     | Q4 + Q2 |
+
+Не замыкай связи в кольцо из четырёх (Q4 → Q1): тогда достижимы только 27 раскладок из 81, а решение занимает 2–4 нажатия. При текущих связях достижимы все 81, решаема любая раскладка, самая дальняя — 8 нажатий.
+
+Стартовая раскладка ищется обходом назад от решения по реальным связям кнопок. Берётся случайная раскладка, где до решения минимум `_minStartPresses` нажатий (default 6) и не больше одной картины уже стоит верно — это обманка, её придётся сдвинуть. Если хоть одна колонна загружена из сейва (`WasLoaded`), раскладка не меняется.
 
 ### Сохранение
 
@@ -184,7 +198,7 @@ bool roomLightOk = !cond.requireRoomLightOff || _roomLightOff;
 
 ### Сброс для отладки
 
-Play Mode → `PaintPuzzle` → Inspector на `LoopPuzzleController` → **Reset Puzzle** (контекстное меню).
+Play Mode → `PaintPuzzle` → Inspector на `LoopPuzzleController` → **Reset Puzzle** (контекстное меню). Сброс снимает блокировки и заново перемешивает высоты. Рубильники и линзы остаются как были, открытые ящики не закрываются. Состояние сразу сохраняется.
 
 ---
 
@@ -198,11 +212,11 @@ Play Mode → `PaintPuzzle` → Inspector на `LoopPuzzleController` → **Rese
 
 `LoopPuzzleController` реализует `IPowerConsumer` и регистрируется в `LightingSystem`. См. [@ id="/Pages/Private/Lighting System.md" label="Lighting System"].
 
-При выключении общего питания: TV blackout (`PeepholeTVCamera`, `TVGlitchEffect`, `TVChannelButton` — `enabled = false`), рубильники и Q-кнопки не нажимаются, спотлайты деактивированы (`SetActive(false)`), схема обесточена. При включении — всё восстанавливается. Объекты остаются видимыми — блокируется только взаимодействие через `CanInteract() => enabled`.
+При выключении общего питания: TV blackout (`PeepholeTVCamera`, `TVGlitchEffect`, `TVChannelButton` — `enabled = false`), рубильники, Q-кнопки и кнопки линз не нажимаются, спотлайты деактивированы (`SetActive(false)`), схема обесточена. При включении — всё восстанавливается. Объекты остаются видимыми — блокируется только взаимодействие: `Interact()` проверяет `enabled`. Выбранные линзы при отключении питания сохраняются.
 
 ### Условие `requireRoomLightOff` в `PaintingCondition`
 
-Состояние света в PaintingRoom читается через `LightingSystem.GetZoneSwitchState(_roomLightZoneId)` (default `"painting_room"`). Для работы: на лампах в PaintingRoom должен быть `Lamp` с тем же `Zone Id`, `PaintingRoomLightSwitch` управляет той же зоной.
+Состояние света в PaintingRoom читается через `LightingSystem.GetZoneSwitchState(_roomLightZoneId)` (default `"painting_room"`). Для работы: на лампах в PaintingRoom должен быть `Lamp` с тем же `Zone Id`, а выключатель должен управлять той же зоной. Сейчас условие выключено у всех четырёх картин.
 
 ---
 

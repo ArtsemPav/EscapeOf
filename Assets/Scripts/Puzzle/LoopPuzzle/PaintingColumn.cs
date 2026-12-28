@@ -11,6 +11,9 @@ public enum PaintingHeight { Low = 0, Mid = 1, High = 2 }
 /// </summary>
 public class PaintingColumn : MonoBehaviour, ISaveable
 {
+    /// <summary>Number of heights in the Low → Mid → High cycle.</summary>
+    public const int HeightCount = 3;
+
     [Header("Save")]
     [SerializeField] private string _saveId;
 
@@ -32,6 +35,7 @@ public class PaintingColumn : MonoBehaviour, ISaveable
 
     private PaintingHeight _currentHeight = PaintingHeight.Low;
     private Coroutine _moveCoroutine;
+    private bool _isMoving;
     private AudioSource _audioSource;
 
     // ── Static moving state (shared across all columns) ───────────────────────
@@ -46,17 +50,17 @@ public class PaintingColumn : MonoBehaviour, ISaveable
 
     // ── Instance state ─────────────────────────────────────────────────────────
 
-    /// <summary>True while this column's slide animation is running.</summary>
-    public bool IsMoving { get; private set; }
-
-    /// <summary>Fired when this column finishes its slide animation.</summary>
+    /// <summary>Fired when this column's slide ends (completed or cancelled).</summary>
     public event Action OnMoveFinished;
+
+    /// <summary>Raised when the height changes (after advance).</summary>
+    public event Action OnHeightChanged;
 
     /// <summary>Current height state of this painting.</summary>
     public PaintingHeight CurrentHeight => _currentHeight;
 
-    /// <summary>Raised when the height changes (after advance).</summary>
-    public event Action OnHeightChanged;
+    /// <summary>True if this column's height was restored from a save file this session.</summary>
+    public bool WasLoaded { get; private set; }
 
     // ── ISaveable ──────────────────────────────────────────────────────────────
 
@@ -67,23 +71,13 @@ public class PaintingColumn : MonoBehaviour, ISaveable
 
     public void LoadSaveData(string json)
     {
-        _wasLoaded = true;
+        WasLoaded = true;
         var data = JsonUtility.FromJson<SaveData>(json);
-        _currentHeight = (PaintingHeight)Mathf.Clamp(data.height, 0, 2);
-        _initialHeight = _currentHeight;
-        SnapToCurrentHeight();
+        SetHeightImmediate((PaintingHeight)Mathf.Clamp(data.height, 0, HeightCount - 1));
     }
 
     [Serializable]
     private struct SaveData { public int height; }
-
-    private bool _wasLoaded;
-
-    /// <summary>Height assigned at the start of a fresh session. Used to restore on puzzle reset.</summary>
-    private PaintingHeight _initialHeight;
-
-    /// <summary>True if this column's height was restored from a save file this session.</summary>
-    public bool WasLoaded => _wasLoaded;
 
     // ── Unity Lifecycle ────────────────────────────────────────────────────────
 
@@ -91,6 +85,17 @@ public class PaintingColumn : MonoBehaviour, ISaveable
     {
         SaveManager.Instance?.Register(this);
         SetupAudioSource();
+        SnapToCurrentHeight();
+    }
+
+    /// <summary>
+    /// Unity kills the slide coroutine on disable. Without this the static counter would
+    /// never return to zero and every column button would stay locked, even after a scene reload.
+    /// </summary>
+    private void OnDisable()
+    {
+        if (!_isMoving) return;
+        CancelSlide();
         SnapToCurrentHeight();
     }
 
@@ -122,87 +127,71 @@ public class PaintingColumn : MonoBehaviour, ISaveable
     /// </summary>
     public void AdvanceHeight()
     {
-        _currentHeight = (PaintingHeight)(((int)_currentHeight + 1) % 3);
-
-        bool wasMoving = _moveCoroutine != null;
-        if (_moveCoroutine != null) StopCoroutine(_moveCoroutine);
-
-        if (!wasMoving)
-        {
-            IsMoving = true;
-            s_movingCount++;
-            if (s_movingCount == 1) OnAnyMovingChanged?.Invoke(true);
-        }
-
-        _moveCoroutine = StartCoroutine(SlideTo(GetTargetY(_currentHeight)));
+        _currentHeight = (PaintingHeight)(((int)_currentHeight + 1) % HeightCount);
+        StartSlide();
         PlayMoveSound();
         OnHeightChanged?.Invoke();
     }
 
     /// <summary>
-    /// Picks a random starting height that is never equal to <paramref name="excludedHeight"/>.
-    /// Caches the result as the initial height for future resets.
-    /// No-op if this column was loaded from a save — the saved position takes priority.
-    /// Must be called before any AdvanceHeight() calls.
+    /// Places the column at the given height without animation, sound or OnHeightChanged.
+    /// The caller is responsible for re-evaluating the puzzle afterwards.
     /// </summary>
-    public void RandomizeStartingHeight(PaintingHeight excludedHeight)
+    public void SetHeightImmediate(PaintingHeight height)
     {
-        if (_wasLoaded) return;
-
-        int offset = UnityEngine.Random.Range(1, 3);
-        _currentHeight = (PaintingHeight)(((int)excludedHeight + offset) % 3);
-        _initialHeight = _currentHeight;
-        SnapToCurrentHeight();
-    }
-
-    /// <summary>
-    /// Directly sets the initial height for this column without randomization.
-    /// Used by LoopPuzzleController when computing a globally consistent starting state.
-    /// No-op if this column was loaded from a save.
-    /// </summary>
-    public void SetInitialHeight(PaintingHeight height)
-    {
-        if (_wasLoaded) return;
-
+        CancelSlide();
         _currentHeight = height;
-        _initialHeight = height;
         SnapToCurrentHeight();
     }
 
-    /// <summary>
-    /// Slides the column back to the height it had at the start of this session.
-    /// If the column was loaded from a save, returns to the loaded position.
-    /// </summary>
-    public void ResetToInitialState()
+    // ── Private ────────────────────────────────────────────────────────────────
+
+    private void StartSlide()
     {
-        _currentHeight = _initialHeight;
-
-        bool wasMoving = _moveCoroutine != null;
-        if (_moveCoroutine != null) StopCoroutine(_moveCoroutine);
-
-        if (!wasMoving)
+        if (_isMoving)
         {
-            IsMoving = true;
+            StopCoroutine(_moveCoroutine);
+        }
+        else
+        {
+            _isMoving = true;
             s_movingCount++;
             if (s_movingCount == 1) OnAnyMovingChanged?.Invoke(true);
         }
 
         _moveCoroutine = StartCoroutine(SlideTo(GetTargetY(_currentHeight)));
-        PlayMoveSound();
     }
 
-    // ── Private ────────────────────────────────────────────────────────────────
+    /// <summary>
+    /// Stops a running slide. Does not raise OnAnyMovingChanged: this also runs during
+    /// scene teardown, where a win check must not be triggered.
+    /// </summary>
+    private void CancelSlide()
+    {
+        if (!_isMoving) return;
+        if (_moveCoroutine != null) StopCoroutine(_moveCoroutine);
+        EndSlide();
+    }
 
-    private void SnapToCurrentHeight()
+    private void EndSlide()
+    {
+        _moveCoroutine = null;
+        _isMoving      = false;
+        s_movingCount  = Mathf.Max(0, s_movingCount - 1);
+        OnMoveFinished?.Invoke();
+    }
+
+    private void SnapToCurrentHeight() => SetLocalY(GetTargetY(_currentHeight));
+
+    private void SetLocalY(float y)
     {
         Vector3 pos = transform.localPosition;
-        pos.y = GetTargetY(_currentHeight);
+        pos.y = y;
         transform.localPosition = pos;
     }
 
     private float GetTargetY(PaintingHeight height) => height switch
     {
-        PaintingHeight.Low  => _lowY,
         PaintingHeight.Mid  => _midY,
         PaintingHeight.High => _highY,
         _                   => _lowY
@@ -210,28 +199,19 @@ public class PaintingColumn : MonoBehaviour, ISaveable
 
     private IEnumerator SlideTo(float targetY)
     {
-        float startY   = transform.localPosition.y;
-        float elapsed  = 0f;
+        float startY  = transform.localPosition.y;
+        float elapsed = 0f;
 
         while (elapsed < _moveDuration)
         {
             elapsed += Time.deltaTime;
-            float t   = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / _moveDuration));
-            Vector3 pos = transform.localPosition;
-            pos.y = Mathf.Lerp(startY, targetY, t);
-            transform.localPosition = pos;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / _moveDuration));
+            SetLocalY(Mathf.Lerp(startY, targetY, t));
             yield return null;
         }
 
-        Vector3 final = transform.localPosition;
-        final.y = targetY;
-        transform.localPosition = final;
-
-        _moveCoroutine = null;
-        IsMoving       = false;
-        OnMoveFinished?.Invoke();
-
-        s_movingCount = Mathf.Max(0, s_movingCount - 1);
+        SetLocalY(targetY);
+        EndSlide();
         if (s_movingCount == 0) OnAnyMovingChanged?.Invoke(false);
     }
 }

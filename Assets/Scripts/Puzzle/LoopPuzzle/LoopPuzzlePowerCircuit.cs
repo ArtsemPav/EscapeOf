@@ -37,7 +37,10 @@ public struct SwitchAdjacency
 ///   — S1–S5: Lights Out каскад, все доступны игроку сразу (после включения
 ///         общего электричества в здании — гейт через LoopPuzzleController/IPowerConsumer).
 ///   — L1–L4: питание по OR-of-AND правилам, настраивается в Инспекторе.
+/// На объекте должен быть ровно один экземпляр: каждая копия применяет каскад сама,
+/// и при чётном числе копий соседние рубильники перестают переключаться.
 /// </summary>
+[DisallowMultipleComponent]
 public class LoopPuzzlePowerCircuit : MonoBehaviour
 {
     [Header("Рубильники (S1…S5)")]
@@ -140,7 +143,7 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
     {
         var states = new bool[_switches.Length];
         for (int i = 0; i < _switches.Length; i++)
-            states[i] = _switches[i] != null && _switches[i].IsActive;
+            states[i] = GetSwitchState(i);
         return states;
     }
 
@@ -152,22 +155,15 @@ public class LoopPuzzlePowerCircuit : MonoBehaviour
         EvaluateAndApply();
     }
 
-    /// <summary>Устанавливает состояние рубильника по индексу без событий и каскада (для читов).</summary>
-    public void SetSwitchSilent(int index, bool state)
-    {
-        if (index < 0 || index >= _switches.Length) return;
-        _switches[index]?.SetStateSilent(state);
-    }
-
-    // ── Editor utilities ───────────────────────────────────────────────────────
-
-    /// <summary>Locks all switches. Called when the puzzle is solved.</summary>
-    public void LockAllSwitches()
+    /// <summary>Блокирует или разблокирует все рубильники. Вызывается при решении и сбросе загадки.</summary>
+    public void SetAllSwitchesLocked(bool locked)
     {
         if (_switches == null) return;
         foreach (var sw in _switches)
-            sw?.SetLocked(true);
+            if (sw != null) sw.SetLocked(locked);
     }
+
+    // ── Editor utilities ───────────────────────────────────────────────────────
 
     public int SwitchCount          => SwitchCountInternal;
     public int SpotlightConfigCount => _spotlightConfigs != null ? _spotlightConfigs.Length : 0;

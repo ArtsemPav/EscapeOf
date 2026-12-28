@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [Serializable]
@@ -26,9 +27,9 @@ public struct PaintingCondition
 
 /// <summary>
 /// Central controller for the Loop Puzzle. Evaluates all four PaintingConditions
-/// on every state change and opens the hidden door when all symbols are visible.
+/// on every state change and plays the solved cinematic when all symbols are visible.
 /// Room light state is read from LightingSystem by zone ID — no direct reference needed,
-/// so RoomLightSwitch and room lights can live in any prefab.
+/// so the light switch and room lights can live in any prefab.
 /// Persists the solved state via ISaveable.
 /// </summary>
 public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
@@ -42,7 +43,6 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     [Tooltip("Second (lower) reward drawer. Opens with the lower one during the cinematic " +
              "and snaps open on save restore. Optional.")]
     [SerializeField] private DrawerDrag                _rewardDrawerLower;
-    [SerializeField] private PaintingRoomLightSwitch   _roomLightSwitch;
     [SerializeField] private SolvedLightFade           _solvedLight;
 
     [Tooltip("Puzzle mode controller on the ControlPanel. Exits puzzle mode when the " +
@@ -70,11 +70,18 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
 
     [Header("Room Light Zone")]
     [Tooltip("ZoneId of the painting room lights in LightingSystem. " +
-             "Must match the ZoneId on Lamp components and PaintingRoomLightSwitch.")]
+             "Must match the ZoneId on Lamp components.")]
     [SerializeField] private string _roomLightZoneId = "painting_room";
 
     [Header("Painting Conditions (Q1–Q4)")]
     [SerializeField] private PaintingCondition[] _conditions;
+
+    [Tooltip("Minimum number of column button presses needed to solve a freshly randomized layout. " +
+             "With the current button links the hardest layout needs 8.")]
+    [SerializeField, Range(1, 8)] private int _minStartPresses = 6;
+
+    /// <summary>A fresh layout may show at most this many paintings already at the right height (a decoy the player has to break).</summary>
+    private const int MaxCorrectColumnsAtStart = 1;
 
     [Header("Solved Cinematic")]
     [Tooltip("Shared solved-cinematic component (same as in other puzzles). Wired via " +
@@ -83,6 +90,8 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
 
     private bool _isSolved;
     private bool _roomLightOff;
+    private SpotlightLensButton[] _lensButtons;
+    private SymbolFader[] _symbolFaders; // parallel to _conditions; null entry = no fader on that symbol
 
     /// <summary>True when every spotlight in _conditions is currently powered.</summary>
     public bool AreAllSpotlightsPowered { get; private set; }
@@ -108,7 +117,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         if (_isSolved)
         {
             // Persist the winning configuration so it can be restored visually on next load.
-            data.switchStates    = _powerCircuit?.GetAllSwitchStates();
+            data.switchStates    = _powerCircuit != null ? _powerCircuit.GetAllSwitchStates() : null;
             data.conditionLenses = CollectConditionLenses();
         }
 
@@ -142,13 +151,15 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
 
         if (_solvedLight != null)
             _solvedLight.gameObject.SetActive(false);
+
+        _lensButtons = GetComponentsInChildren<SpotlightLensButton>(true);
+        CacheSymbolFaders();
     }
 
     private void Start()
     {
         // _roomLightOff must be initialised before both solved and unsolved paths.
-        if (LightingSystem.Instance != null)
-            _roomLightOff = !LightingSystem.Instance.GetZoneSwitchState(_roomLightZoneId);
+        ReadRoomLightState();
 
         // Register as power consumer — receives current power state immediately.
         LightingSystem.Instance?.RegisterConsumer(this);
@@ -159,13 +170,20 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
             return;
         }
 
-        // Randomize each column to a solvable starting height.
-        // Columns that were loaded from a save keep their saved position.
-        RandomizeColumns();
+        // Pick a solvable starting layout that is far enough from the solution.
+        // A layout loaded from a save is kept as is.
+        if (!AnyColumnLoadedFromSave())
+            RandomizeColumns();
 
         SubscribeToEvents();
         RefreshAllSymbols();
         UpdateAllSpotlightsPowered();
+    }
+
+    private void ReadRoomLightState()
+    {
+        if (LightingSystem.Instance != null)
+            _roomLightOff = !LightingSystem.Instance.GetZoneSwitchState(_roomLightZoneId);
     }
 
     private void OnDestroy()
@@ -212,10 +230,14 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
             foreach (var btn in _columnButtons)
                 if (btn != null) btn.enabled = isPowered;
 
-        // Power switch buttons (S1–S6) — Interact() checks enabled.
+        // Power switch buttons (S1–S5) — Interact() checks enabled.
         if (_powerButtons != null)
             foreach (var btn in _powerButtons)
                 if (btn != null) btn.enabled = isPowered;
+
+        // Lens buttons (L1, L2, L4) — Interact() checks enabled.
+        foreach (var btn in _lensButtons)
+            btn.enabled = isPowered;
 
         // Power circuit — stops evaluating spotlight power.
         if (_powerCircuit != null)
@@ -227,9 +249,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     private void SubscribeToEvents()
     {
         if (_powerCircuit != null)
-        {
             _powerCircuit.OnPowerChanged += OnAnyStateChanged;
-        }
 
         foreach (var cond in _conditions)
         {
@@ -249,9 +269,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     private void UnsubscribeFromEvents()
     {
         if (_powerCircuit != null)
-        {
             _powerCircuit.OnPowerChanged -= OnAnyStateChanged;
-        }
 
         foreach (var cond in _conditions)
         {
@@ -284,12 +302,8 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
 
     private void OnAnyColumnMovingChanged(bool anyMoving)
     {
-        if (!anyMoving)
-        {
-            // All columns have stopped — safe to evaluate the win condition now.
-            RefreshAllSymbols();
-            CheckWinCondition();
-        }
+        // All columns have stopped — safe to evaluate the win condition now.
+        if (!anyMoving) OnAnyStateChanged();
     }
 
     /// <summary>
@@ -319,9 +333,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
     {
         if (zoneId != _roomLightZoneId) return;
         _roomLightOff = !isSwitchedOn;
-        RefreshAllSymbols();
-        if (!PaintingColumn.IsAnyMoving)
-            CheckWinCondition();
+        OnAnyStateChanged();
     }
 
     // ── Solved-state helpers ───────────────────────────────────────────────────
@@ -346,10 +358,7 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
             {
                 Debug.LogWarning("[LoopPuzzleController] Saved switchStates missing/empty — " +
                                  "restoring via brute-forced solution.");
-                bool[] solution = FindSolvingSwitchStates();
-                for (int i = 0; i < solution.Length; i++)
-                    _powerCircuit.SetSwitchSilent(i, solution[i]);
-                _powerCircuit.EvaluateAndApply();
+                ApplySolvingSwitchStates();
             }
         }
 
@@ -367,36 +376,23 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         ShowAllSymbols();
 
         // 4. Unlock and snap-open the reward drawers to their solved state.
-        _rewardDrawer?.SnapOpen();
-        _rewardDrawerLower?.SnapOpen();
+        if (_rewardDrawer != null)      _rewardDrawer.SnapOpen();
+        if (_rewardDrawerLower != null) _rewardDrawerLower.SnapOpen();
 
         // 5. Prevent any further interaction with the puzzle controls.
-        LockAllInteractions();
+        SetInteractionsLocked(true);
     }
 
-    /// <summary>Shows all condition symbols. Uses SymbolFader fade-in when available.</summary>
-    private void ShowAllSymbols()
+    /// <summary>Locks or unlocks all puzzle buttons.</summary>
+    private void SetInteractionsLocked(bool locked)
     {
-        foreach (var cond in _conditions)
-        {
-            if (cond.symbolObject == null) continue;
-            var fader = cond.symbolObject.GetComponent<SymbolFader>();
-            if (fader != null) fader.Show();
-            else               cond.symbolObject.SetActive(true);
-        }
-    }
+        if (_powerCircuit != null) _powerCircuit.SetAllSwitchesLocked(locked);
 
-    /// <summary>Locks all puzzle buttons and the room light switch.</summary>
-    private void LockAllInteractions()
-    {
-        _powerCircuit?.LockAllSwitches();
-        _roomLightSwitch?.SetLocked(true);
+        foreach (var columnButton in GetComponentsInChildren<PaintingColumnTrigger>(true))
+            columnButton.SetLocked(locked);
 
-        foreach (var t in GetComponentsInChildren<PaintingColumnTrigger>())
-            t.SetLocked(true);
-
-        foreach (var b in GetComponentsInChildren<SpotlightLensButton>())
-            b.SetLocked(true);
+        foreach (var lensButton in _lensButtons)
+            lensButton.SetLocked(locked);
     }
 
     /// <summary>Collects the current lens color of each condition's spotlight as an int array.</summary>
@@ -412,49 +408,53 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
 
     // ── Symbol Logic ───────────────────────────────────────────────────────────
 
-    private void RefreshAllSymbols()
+    /// <summary>Caches the fader of every symbol so state changes don't repeat GetComponent.</summary>
+    private void CacheSymbolFaders()
     {
-        foreach (var cond in _conditions)
-            RefreshSymbol(cond);
+        _symbolFaders = new SymbolFader[_conditions.Length];
+        for (int i = 0; i < _conditions.Length; i++)
+        {
+            if (_conditions[i].symbolObject != null)
+                _symbolFaders[i] = _conditions[i].symbolObject.GetComponent<SymbolFader>();
+            else
+                Debug.LogWarning($"[LoopPuzzleController] Condition {i} has no symbolObject — " +
+                                 "the puzzle cannot be solved.", this);
+        }
     }
 
-    private void RefreshSymbol(PaintingCondition cond)
+    private void RefreshAllSymbols()
     {
-        if (cond.symbolObject == null)
-        {
-            Debug.LogWarning("[LoopPuzzle] symbolObject is NULL — assign it in the Inspector.");
-            return;
-        }
+        for (int i = 0; i < _conditions.Length; i++)
+            SetSymbolVisible(i, IsConditionMet(_conditions[i]));
+    }
 
+    private void ShowAllSymbols()
+    {
+        for (int i = 0; i < _conditions.Length; i++)
+            SetSymbolVisible(i, true);
+    }
+
+    /// <summary>Shows or hides a symbol. Uses the SymbolFader animation when available.</summary>
+    private void SetSymbolVisible(int index, bool visible)
+    {
+        GameObject symbol = _conditions[index].symbolObject;
+        if (symbol == null) return;
+
+        SymbolFader fader = _symbolFaders[index];
+        if (fader == null) symbol.SetActive(visible);
+        else if (visible)  fader.Show();
+        else               fader.Hide();
+    }
+
+    private bool IsConditionMet(PaintingCondition cond)
+    {
         bool heightOk    = cond.column != null && cond.column.CurrentHeight == cond.requiredHeight;
         bool spotlightOk = cond.spotlight == null || cond.spotlight.IsPowered;
         bool colorOk     = cond.spotlight == null
                            || cond.requiredColor == LensColor.None
                            || cond.spotlight.GetEffectiveColor() == cond.requiredColor;
         bool roomLightOk = !cond.requireRoomLightOff || _roomLightOff;
-        bool shouldShow  = heightOk && spotlightOk && colorOk && roomLightOk;
-
-        var fader = cond.symbolObject.GetComponent<SymbolFader>();
-        if (fader != null)
-        {
-            if (shouldShow) fader.Show();
-            else            fader.Hide();
-        }
-        else
-        {
-            cond.symbolObject.SetActive(shouldShow);
-        }
-    }
-
-    private void HideAllSymbols()
-    {
-        foreach (var cond in _conditions)
-        {
-            if (cond.symbolObject == null) continue;
-            var fader = cond.symbolObject.GetComponent<SymbolFader>();
-            if (fader != null) fader.HideImmediate();
-            else               cond.symbolObject.SetActive(false);
-        }
+        return heightOk && spotlightOk && colorOk && roomLightOk;
     }
 
     // ── Win Condition ──────────────────────────────────────────────────────────
@@ -464,99 +464,125 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         if (_isSolved) return;
 
         foreach (var cond in _conditions)
-        {
-            if (cond.symbolObject == null) return;
-
-            var fader   = cond.symbolObject.GetComponent<SymbolFader>();
-            bool visible = fader != null ? fader.IsTargetVisible : cond.symbolObject.activeSelf;
-            if (!visible) return;
-        }
+            if (cond.symbolObject == null || !IsConditionMet(cond)) return;
 
         OnPuzzleSolved();
     }
 
     private void OnPuzzleSolved()
     {
+        if (_isSolved) return;
+
         _isSolved = true;
-        LockAllInteractions();
+        SetInteractionsLocked(true);
         Debug.Log("[LoopPuzzleController] Puzzle solved — starting solved cinematic.");
         // Shared cinematic (same pipeline as other puzzles). Puzzle mode is exited
         // under full black near the end of the clip via PaintCinematicSignals.
         // OnExitPuzzleMode — NOT here, otherwise the camera flies back to the
         // player before the fade completes.
-        _solvedCinematic?.PlayCinematic();
+        if (_solvedCinematic != null)
+            _solvedCinematic.PlayCinematic();
+    }
+
+    private bool AnyColumnLoadedFromSave()
+    {
+        foreach (var cond in _conditions)
+            if (cond.column != null && cond.column.WasLoaded) return true;
+        return false;
     }
 
     /// <summary>
-    /// Randomizes all column starting heights while preserving the puzzle's movement invariant
-    /// (h0 - h1 + h2 - h3) mod 3, which is required for the puzzle to always be solvable.
-    /// Falls back to per-column randomization if any column was loaded from a save —
-    /// saved states are always reachable, so the invariant is already correct for that session.
+    /// Picks a random starting layout that needs at least _minStartPresses button presses to solve.
+    /// Layouts are found by walking backwards from the solution through the actual button wiring,
+    /// so every start is solvable whatever columns the buttons are linked to.
+    /// No-op if a condition has no column assigned.
     /// </summary>
     private void RandomizeColumns()
     {
-        if (_conditions.Length == 0) return;
-
-        bool anyLoaded = false;
         foreach (var cond in _conditions)
+            if (cond.column == null) return;
+
+        var solution = new int[_conditions.Length];
+        for (int i = 0; i < solution.Length; i++)
+            solution[i] = (int)_conditions[i].requiredHeight;
+
+        List<int[]> layouts = FindLayoutsByDistance(solution, out List<int> distances);
+
+        var candidates = new List<int[]>();
+        for (int i = 0; i < layouts.Count; i++)
+            if (distances[i] >= _minStartPresses
+                && CountMatches(layouts[i], solution) <= MaxCorrectColumnsAtStart)
+                candidates.Add(layouts[i]);
+
+        if (candidates.Count == 0)
         {
-            if (cond.column != null && cond.column.WasLoaded)
-            {
-                anyLoaded = true;
-                break;
-            }
+            Debug.LogWarning("[LoopPuzzleController] No starting layout needs " + _minStartPresses +
+                             " presses — using the hardest one. Check the column button links.", this);
+            candidates.Add(layouts[layouts.Count - 1]);
         }
 
-        if (anyLoaded || _conditions.Length != 4)
-        {
-            foreach (var cond in _conditions)
-                cond.column?.RandomizeStartingHeight(cond.requiredHeight);
-            return;
-        }
-
-        // Invariant of the solution: (sol0 - sol1 + sol2 - sol3) mod 3.
-        // All reachable states share this value — the starting state must too.
-        int solInvariant = (
-              (int)_conditions[0].requiredHeight
-            - (int)_conditions[1].requiredHeight
-            + (int)_conditions[2].requiredHeight
-            - (int)_conditions[3].requiredHeight + 9) % 3;
-
-        var heights = new PaintingHeight[4];
-
-        // Out of the 8 possible (h0,h1,h2) combos, exactly 2 produce h3 == sol3 (unsolvable).
-        // The loop converges in ~1.3 attempts on average.
-        for (int attempt = 0; attempt < 50; attempt++)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                int offset = UnityEngine.Random.Range(1, 3);
-                heights[i] = (PaintingHeight)(((int)_conditions[i].requiredHeight + offset) % 3);
-            }
-
-            // Derive h3 to preserve the invariant: h0 - h1 + h2 - h3 ≡ solInvariant
-            // => h3 = h0 - h1 + h2 - solInvariant (mod 3)
-            int h3 = ((int)heights[0] - (int)heights[1] + (int)heights[2] - solInvariant + 9) % 3;
-            heights[3] = (PaintingHeight)h3;
-
-            if (heights[3] != _conditions[3].requiredHeight)
-                break;
-        }
-
-        for (int i = 0; i < 4; i++)
-            _conditions[i].column?.SetInitialHeight(heights[i]);
+        int[] start = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        for (int i = 0; i < start.Length; i++)
+            _conditions[i].column.SetHeightImmediate((PaintingHeight)start[i]);
     }
 
-    /// <summary>Resets the puzzle solved state and re-subscribes to all events. Call from Inspector context menu in Play Mode.</summary>
+    /// <summary>
+    /// Breadth-first search from the solution using undone button presses.
+    /// Returns every solvable layout, nearest first, with its minimum number of presses to solve.
+    /// </summary>
+    private List<int[]> FindLayoutsByDistance(int[] solution, out List<int> distances)
+    {
+        var layouts = new List<int[]> { solution };
+        distances   = new List<int> { 0 };
+        var visited = new HashSet<string> { string.Join(",", solution) };
+
+        for (int current = 0; current < layouts.Count; current++)
+        {
+            foreach (var button in _columnButtons)
+            {
+                if (button == null) continue;
+
+                var previous = (int[])layouts[current].Clone();
+                for (int i = 0; i < previous.Length; i++)
+                    if (button.MovesColumn(_conditions[i].column))
+                        previous[i] = (previous[i] + PaintingColumn.HeightCount - 1) % PaintingColumn.HeightCount;
+
+                if (!visited.Add(string.Join(",", previous))) continue;
+                layouts.Add(previous);
+                distances.Add(distances[current] + 1);
+            }
+        }
+
+        return layouts;
+    }
+
+    /// <summary>Counts the columns that already stand at their solution height.</summary>
+    private static int CountMatches(int[] layout, int[] solution)
+    {
+        int matches = 0;
+        for (int i = 0; i < layout.Length; i++)
+            if (layout[i] == solution[i]) matches++;
+        return matches;
+    }
+
+    /// <summary>
+    /// Debug reset: unlocks the controls and shuffles the paintings again. Switches and lenses
+    /// keep their state, opened drawers stay open. Call from the Inspector context menu in Play Mode.
+    /// </summary>
     [ContextMenu("Reset Puzzle")]
     private void ResetPuzzle()
     {
+        if (!Application.isPlaying) return;
+
         _isSolved = false;
+        SetInteractionsLocked(false);
+        RandomizeColumns();
+
+        // Unsubscribe first: after a normal solve the handlers are still attached.
+        UnsubscribeFromEvents();
         SubscribeToEvents();
 
-        if (LightingSystem.Instance != null)
-            _roomLightOff = !LightingSystem.Instance.GetZoneSwitchState(_roomLightZoneId);
-
+        ReadRoomLightState();
         RefreshAllSymbols();
         UpdateAllSpotlightsPowered();
         SaveManager.Instance?.Save();
@@ -575,64 +601,51 @@ public class LoopPuzzleController : MonoBehaviour, ISaveable, IPowerConsumer
         if (_isSolved) return;
         if (!Application.isPlaying) return;
 
-        // 1. Power on the master switch (S6).
         if (_powerCircuit == null || _powerCircuit.SwitchCount == 0)
         {
             Debug.LogWarning("[LoopPuzzleCheats] LoopPuzzlePowerCircuit has no switches assigned.");
             return;
         }
 
-        // Find a switch combination that powers all spotlights and apply it silently.
-        bool[] solution = FindSolvingSwitchStates();
-        for (int i = 0; i < solution.Length; i++)
-            _powerCircuit.SetSwitchSilent(i, solution[i]);
+        ApplySolvingSwitchStates();
 
-        // Apply power state.
-        _powerCircuit?.EvaluateAndApply();
-
-        // 2. Set lens colors on each condition's spotlight.
         foreach (var cond in _conditions)
         {
             if (cond.spotlight != null && cond.requiredColor != LensColor.None)
                 cond.spotlight.SetLens(cond.requiredColor);
-        }
 
-        // 3. Set each column to the required height.
-        foreach (var cond in _conditions)
-        {
             if (cond.column != null)
-                cond.column.SetInitialHeight(cond.requiredHeight);
+                cond.column.SetHeightImmediate(cond.requiredHeight);
         }
 
-        // 4. Show all symbols immediately.
         ShowAllSymbols();
-
-        // 5. Lock all interactions and fire the cinematic.
         OnPuzzleSolved();
 
         Debug.Log("<color=green>[LoopPuzzleCheats] Paint Puzzle has been force-solved!</color>");
     }
 
+    /// <summary>Finds a switch combination that powers all spotlights and applies it.</summary>
+    private void ApplySolvingSwitchStates() =>
+        _powerCircuit.RestoreSwitchStates(FindSolvingSwitchStates());
+
     /// <summary>
-    /// Brute-forces all 2^N combinations of S1–S5 to find one that powers all spotlights.
+    /// Brute-forces all 2^N switch combinations to find one that powers all spotlights.
     /// </summary>
     private bool[] FindSolvingSwitchStates()
     {
-        int switchCount = _powerCircuit?.SwitchCount ?? 5;
+        var states = new bool[_powerCircuit.SwitchCount];
 
-        for (int mask = 0; mask < (1 << switchCount); mask++)
+        for (int mask = 0; mask < (1 << states.Length); mask++)
         {
-            var states = new bool[switchCount];
-            for (int i = 0; i < switchCount; i++)
+            for (int i = 0; i < states.Length; i++)
                 states[i] = (mask & (1 << i)) != 0;
 
-            if (_powerCircuit != null && _powerCircuit.CheckAllPoweredWith(states))
+            if (_powerCircuit.CheckAllPoweredWith(states))
                 return states;
         }
 
-        Debug.LogWarning("[LoopPuzzleCheats] No valid switch combination found — using all ON.");
-        var fallback = new bool[switchCount];
-        for (int i = 0; i < switchCount; i++) fallback[i] = true;
-        return fallback;
+        // The last mask checked has every switch ON, so it doubles as the fallback.
+        Debug.LogWarning("[LoopPuzzleController] No valid switch combination found — using all ON.", this);
+        return states;
     }
 }

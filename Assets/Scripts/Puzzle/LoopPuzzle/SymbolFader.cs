@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>
 /// Smoothly fades a SpriteRenderer symbol in and out instead of toggling SetActive.
-/// Applies soft-additive blending (SrcAlpha * Symbol + 1 * Scene) so the symbol
-/// layers additively on top of the painting without replacing it.
+/// Blending is defined by the material assigned to the SpriteRenderer.
 ///
 /// Attach to every symbol GameObject that has a SpriteRenderer.
-/// LoopPuzzleController.RefreshSymbol detects this component automatically.
+/// LoopPuzzleController detects this component automatically.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
 public class SymbolFader : MonoBehaviour
@@ -27,89 +25,82 @@ public class SymbolFader : MonoBehaviour
     [ColorUsage(showAlpha: false, hdr: true)]
     [SerializeField] private Color _glowColor = Color.white;
 
-    /// <summary>RGB of the SpriteRenderer as set in the prefab/Inspector. Cached once in Awake.</summary>
+    /// <summary>RGB of the SpriteRenderer as set in the prefab/Inspector. Cached once.</summary>
     private Color _baseColor;
-
-    /// <summary>
-    /// The logical target state — true when all puzzle conditions for this symbol are met.
-    /// LoopPuzzleController.CheckWinCondition reads this instead of activeSelf.
-    /// </summary>
-    public bool IsTargetVisible { get; private set; }
 
     private SpriteRenderer _renderer;
     private Coroutine _fadeCoroutine;
+    private bool _isTargetVisible;
 
     // ── Unity Lifecycle ────────────────────────────────────────────────────────
 
-    private void Awake()
+    private void Awake() => EnsureInitialized();
+
+    /// <summary>Unity kills the fade coroutine on disable, so jump to its final state.</summary>
+    private void OnDisable()
     {
-        _renderer  = GetComponent<SpriteRenderer>();
-        _baseColor = _renderer.color;   // cache original prefab color before we touch it
-        SetAlpha(0f);
+        if (_fadeCoroutine == null) return;
+        _fadeCoroutine = null;
+        SnapToTarget();
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Marks this symbol as logically visible and fades it in to _targetAlpha,
-    /// optionally waiting _showDelay seconds before starting.
-    /// Activates the GameObject first if it was deactivated.
+    /// Fades the symbol in to _targetAlpha after _showDelay seconds.
+    /// Activates the GameObject if needed. Does nothing if the symbol is already shown.
     /// </summary>
     public void Show()
     {
-        IsTargetVisible = true;
-        StopFade();
-
         if (!gameObject.activeSelf)
-            gameObject.SetActive(true);  // triggers Awake on first activation
+            gameObject.SetActive(true);
 
-        _fadeCoroutine = StartCoroutine(ShowSequence());
+        SetTargetVisible(true);
     }
 
     /// <summary>
-    /// Marks this symbol as logically hidden and fades it out to zero.
-    /// Safe to call on an already-inactive GameObject.
-    /// </summary>
-    public void Hide()
-    {
-        IsTargetVisible = false;
-        if (!gameObject.activeSelf) return;
-        StopFade();
-        _fadeCoroutine = StartCoroutine(FadeTo(0f));
-    }
-
-    /// <summary>
-    /// Instantly hides without animation. Used during puzzle reset and initialisation.
+    /// Fades the symbol out to zero. Does nothing if the symbol is already hidden.
     /// Safe to call on an inactive GameObject.
     /// </summary>
-    public void HideImmediate()
-    {
-        IsTargetVisible = false;
-        StopFade();
-        if (_renderer != null)
-            SetAlpha(0f);
-    }
+    public void Hide() => SetTargetVisible(false);
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private void StopFade()
+    private void EnsureInitialized()
     {
-        if (_fadeCoroutine == null) return;
-        StopCoroutine(_fadeCoroutine);
-        _fadeCoroutine = null;
+        if (_renderer != null) return;
+        _renderer  = GetComponent<SpriteRenderer>();
+        _baseColor = _renderer.color;   // cache original prefab color before we touch it
+        SetAlpha(0f);
     }
 
-    private IEnumerator ShowSequence()
+    private void SetTargetVisible(bool visible)
     {
-        if (_showDelay > 0f)
+        EnsureInitialized();
+        if (_isTargetVisible == visible) return;
+        _isTargetVisible = visible;
+
+        if (_fadeCoroutine != null)
+        {
+            StopCoroutine(_fadeCoroutine);
+            _fadeCoroutine = null;
+        }
+
+        if (isActiveAndEnabled)
+            _fadeCoroutine = StartCoroutine(FadeToTarget());
+        else
+            SnapToTarget();
+    }
+
+    private void SnapToTarget() => SetAlpha(_isTargetVisible ? _targetAlpha : 0f);
+
+    private IEnumerator FadeToTarget()
+    {
+        if (_isTargetVisible && _showDelay > 0f)
             yield return new WaitForSeconds(_showDelay);
 
-        yield return FadeTo(_targetAlpha);
-    }
-
-    private IEnumerator FadeTo(float target)
-    {
         float start   = _renderer.color.a;
+        float target  = _isTargetVisible ? _targetAlpha : 0f;
         float elapsed = 0f;
 
         while (elapsed < _fadeDuration)
@@ -131,22 +122,5 @@ public class SymbolFader : MonoBehaviour
             _baseColor.b * _glowColor.b,
             alpha
         );
-    }
-
-    /// <summary>
-    /// Instances the current sprite material and sets soft-additive blend mode:
-    /// Result = SpriteColor * SrcAlpha + SceneColor * One.
-    /// Works with both "Sprites/Default" and the URP 2D Sprite Unlit shader.
-    /// </summary>
-    private void ApplyAdditiveBlend()
-    {
-        // _renderer.material auto-instances the shared material so we don't corrupt the original.
-        var mat = _renderer.material;
-
-        if (mat.HasProperty("_SrcBlend"))
-            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-
-        if (mat.HasProperty("_DstBlend"))
-            mat.SetInt("_DstBlend", (int)BlendMode.One);
     }
 }

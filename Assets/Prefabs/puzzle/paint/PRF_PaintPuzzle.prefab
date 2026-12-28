@@ -1179,7 +1179,6 @@ MonoBehaviour:
   _interactTextKey: ui.interact.press
   _primaryColumn: {fileID: 7687367833783525825}
   _linkedColumn: {fileID: 7086194405999201919}
-  _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
   _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 5162125523090954578}
@@ -1412,7 +1411,6 @@ MonoBehaviour:
   _interactTextKey: ui.interact.press
   _primaryColumn: {fileID: 683056081512729685}
   _linkedColumn: {fileID: 7687367833783525825}
-  _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
   _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 6539864418436444874}
@@ -2196,8 +2194,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PaintingColumnTrigger
   _interactTextKey: ui.interact.press
   _primaryColumn: {fileID: 7086194405999201919}
-  _linkedColumn: {fileID: 7390986345540793785}
-  _powerCircuit: {fileID: 0}
+  _linkedColumn: {fileID: 683056081512729685}
   _puzzleController: {fileID: 0}
   _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 8873615411134961946}
@@ -2451,62 +2448,9 @@ Transform:
   m_Children:
   - {fileID: 7715859968919304762}
   - {fileID: 5065339825547312951}
-  - {fileID: 2367782159531764477}
   - {fileID: 794464342527543836}
   m_Father: {fileID: 3542249403799936000}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8322931921274025482
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2367782159531764477}
-  - component: {fileID: 8997413569634167117}
-  m_Layer: 0
-  m_Name: HiddenDoor
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2367782159531764477
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8322931921274025482}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.189, z: -0.207}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 9206326213070849508}
-  m_Father: {fileID: 9074223097428472622}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8997413569634167117
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8322931921274025482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a440251a14641746b3233c7bcbb61bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzleHiddenDoor
-  _saveId: loop_puzzle_hidden_door
-  _doorVisual: {fileID: 9206326213070849508}
-  _slideDirection: {x: 1, y: 0, z: 0}
-  _slideDistance: 1.5
-  _slideDuration: 1.2
-  _openClip: {fileID: 0}
-  _openVolume: 1
 --- !u!1 &8597382378939718826
 GameObject:
   m_ObjectHideFlags: 0
@@ -2556,7 +2500,6 @@ MonoBehaviour:
   _interactTextKey: ui.interact.press
   _primaryColumn: {fileID: 7390986345540793785}
   _linkedColumn: {fileID: 683056081512729685}
-  _powerCircuit: {fileID: 0}
   _puzzleController: {fileID: 0}
   _puzzleMode: {fileID: 0}
   _indicatorRenderer: {fileID: 8906530400041205253}
@@ -2768,37 +2711,6 @@ MonoBehaviour:
   _synthesisInputs:
   - {fileID: 4936152466462621151}
   - {fileID: 7128994473844723188}
---- !u!1 &8911920934317523027
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 9206326213070849508}
-  m_Layer: 0
-  m_Name: Door_Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &9206326213070849508
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8911920934317523027}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2367782159531764477}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8954538681967965630
 GameObject:
   m_ObjectHideFlags: 0
@@ -2845,8 +2757,6 @@ GameObject:
   - component: {fileID: 3542249403799936000}
   - component: {fileID: 3147916580290794970}
   - component: {fileID: 7030334665398355566}
-  - component: {fileID: 6423086667127820388}
-  - component: {fileID: 3754353824495360666}
   m_Layer: 0
   m_Name: PRF_PaintPuzzle
   m_TagString: Untagged
@@ -2935,114 +2845,9 @@ MonoBehaviour:
     requiredColor: 2
     requireRoomLightOff: 0
     symbolObject: {fileID: 5473818330524573140}
+  _minStartPresses: 6
   _solvedCinematic: {fileID: 0}
 --- !u!114 &7030334665398355566
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9003559680963951439}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 526f7d73030ccef47a85a9cec7e800fa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzlePowerCircuit
-  _switches:
-  - {fileID: 4314488219611226966}
-  - {fileID: 7183655110666155923}
-  - {fileID: 1033431494287666360}
-  - {fileID: 1453712758635715956}
-  - {fileID: 8245568899672544675}
-  _spotlightConfigs:
-  - spotlight: {fileID: 7064839951918518178}
-    activationRules:
-    - requirements:
-      - switchIndex: 0
-        mustBeOn: 1
-      - switchIndex: 1
-        mustBeOn: 1
-  - spotlight: {fileID: 4936152466462621151}
-    activationRules:
-    - requirements:
-      - switchIndex: 1
-        mustBeOn: 1
-      - switchIndex: 2
-        mustBeOn: 1
-  - spotlight: {fileID: 5245477616140063485}
-    activationRules:
-    - requirements:
-      - switchIndex: 2
-        mustBeOn: 1
-      - switchIndex: 3
-        mustBeOn: 1
-  - spotlight: {fileID: 7128994473844723188}
-    activationRules:
-    - requirements:
-      - switchIndex: 3
-        mustBeOn: 1
-      - switchIndex: 4
-        mustBeOn: 1
-  _adjacency:
-  - neighborIndices: 0100000004000000
-  - neighborIndices: 0000000002000000
-  - neighborIndices: 0100000003000000
-  - neighborIndices: 0200000004000000
-  - neighborIndices: 0300000000000000
---- !u!114 &6423086667127820388
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9003559680963951439}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 526f7d73030ccef47a85a9cec7e800fa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LoopPuzzlePowerCircuit
-  _switches:
-  - {fileID: 4314488219611226966}
-  - {fileID: 7183655110666155923}
-  - {fileID: 1033431494287666360}
-  - {fileID: 1453712758635715956}
-  - {fileID: 8245568899672544675}
-  _spotlightConfigs:
-  - spotlight: {fileID: 7064839951918518178}
-    activationRules:
-    - requirements:
-      - switchIndex: 0
-        mustBeOn: 1
-      - switchIndex: 1
-        mustBeOn: 1
-  - spotlight: {fileID: 4936152466462621151}
-    activationRules:
-    - requirements:
-      - switchIndex: 1
-        mustBeOn: 1
-      - switchIndex: 2
-        mustBeOn: 1
-  - spotlight: {fileID: 5245477616140063485}
-    activationRules:
-    - requirements:
-      - switchIndex: 2
-        mustBeOn: 1
-      - switchIndex: 3
-        mustBeOn: 1
-  - spotlight: {fileID: 7128994473844723188}
-    activationRules:
-    - requirements:
-      - switchIndex: 3
-        mustBeOn: 1
-      - switchIndex: 4
-        mustBeOn: 1
-  _adjacency:
-  - neighborIndices: 0100000004000000
-  - neighborIndices: 0000000002000000
-  - neighborIndices: 0100000003000000
-  - neighborIndices: 0200000004000000
-  - neighborIndices: 0300000000000000
---- !u!114 &3754353824495360666
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

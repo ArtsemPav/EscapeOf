@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Toggle button with a glowing emission indicator. Used for power switches S1–S6.
+/// Toggle button with a glowing emission indicator. Used for power switches S1–S5.
 /// Fires OnToggled with the new state on each interaction.
-/// Supports locking (e.g. S6 master locked until the unlock sequence is entered).
+/// Supports locking (all switches are locked once the puzzle is solved).
 /// </summary>
 public class LoopPuzzleButton : MonoBehaviour, IInteractable
 {
@@ -35,7 +35,6 @@ public class LoopPuzzleButton : MonoBehaviour, IInteractable
 
     private Material _indicatorMaterial;
     private Texture  _albedoTexture;
-    private bool     _puzzleModeResolved;
 
     /// <summary>Current active state of this button.</summary>
     public bool IsActive { get; private set; }
@@ -58,42 +57,31 @@ public class LoopPuzzleButton : MonoBehaviour, IInteractable
         ApplyVisual();
     }
 
+    /// <summary>
+    /// Finds the owning PuzzleModeController. It sits on the ControlPanel — a sibling of
+    /// the button parents — so it is resolved via LoopPuzzleController on the puzzle root.
+    /// </summary>
     private void Start()
     {
-        ResolvePuzzleMode();
+        if (_puzzleMode != null) return;
+
+        var controller = GetComponentInParent<LoopPuzzleController>(true);
+        _puzzleMode = controller != null
+            ? controller.PuzzleMode
+            : GetComponentInParent<PuzzleModeController>(true);
     }
 
-    /// <summary>
-    /// Finds the owning PuzzleModeController (lazy, cached). The controller sits on
-    /// the ControlPanel — a sibling of the button parents — so it is resolved via
-    /// LoopPuzzleController on the PaintPuzzle root, not via GetComponentInParent.
-    /// </summary>
-    private bool ResolvePuzzleMode()
+    private void OnDestroy()
     {
-        if (_puzzleMode == null)
-        {
-            var controller = GetComponentInParent<LoopPuzzleController>(true);
-            _puzzleMode = controller != null ? controller.PuzzleMode : null;
-        }
-        if (_puzzleMode == null)
-            _puzzleMode = GetComponentInParent<PuzzleModeController>(true);
-        _puzzleModeResolved = _puzzleMode != null;
-        return _puzzleModeResolved;
+        if (_indicatorMaterial != null)
+            Destroy(_indicatorMaterial);
     }
 
     /// <summary>
     /// True when the owning puzzle mode is active. Buttons without a
-    /// PuzzleModeController in parents are always allowed (backwards compatible).
+    /// PuzzleModeController are always allowed (backwards compatible).
     /// </summary>
-    private bool PuzzleModeAllowsInteraction
-    {
-        get
-        {
-            if (_puzzleMode == null && !_puzzleModeResolved)
-                ResolvePuzzleMode();
-            return _puzzleMode == null || _puzzleMode.IsActive;
-        }
-    }
+    private bool PuzzleModeAllowsInteraction => _puzzleMode == null || _puzzleMode.IsActive;
 
     // ── State control ──────────────────────────────────────────────────────────
 

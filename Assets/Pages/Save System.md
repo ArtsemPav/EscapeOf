@@ -1,4 +1,4 @@
-<!-- version: 7 -->
+<!-- version: 8 -->
 
 Система сохранений чекпоинт-типа: игра пишет файл только в ключевые моменты (решена загадка, подобран предмет, отпёрта дверь, ивент) — плюс тихий автосейв-страховка. Любой объект в сцене может участвовать в сохранении — достаточно реализовать один интерфейс.
 
@@ -158,7 +158,6 @@ SaveManager.Instance?.Save(); // дебаунс 2 сек — несколько 
 | `ElectricPuzzleController`    | `electric_puzzle`             | isSolved, wiresCorrect, connections, fuseInserted                     |
 | `ChemicalSynthesisController` | `_saveId`                     | isSolved                                                              |
 | `LoopPuzzleController`        | `_saveId`                     | isSolved, switchStates, conditionLenses                               |
-| `LoopPuzzleHiddenDoor`        | `_saveId`                     | Состояние скрытой двери                                               |
 | `PaintingColumn`              | `painting_column_q1`          | Текущая высота картины                                                |
 | `SpotlightLensButton`         | `spotlight_lens_l1`           | Текущий шаг линзы (0–3)                                               |
 | `PuzzleModeController`        | `puzzle_mode_...`             | Решена ли загадка (общий контроллер режима)                           |

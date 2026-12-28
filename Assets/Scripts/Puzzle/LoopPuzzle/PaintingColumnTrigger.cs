@@ -18,13 +18,11 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
     [Header("Linked Columns")]
     [Tooltip("The primary painting column this button controls.")]
     [SerializeField] private PaintingColumn _primaryColumn;
-    [Tooltip("The next column in the cycle that also advances on press.")]
+    [Tooltip("The second column that also advances on press. Do not link the four buttons into a closed ring " +
+             "(Q1-Q2-Q3-Q4-Q1): that leaves only 27 of 81 layouts and the puzzle solves itself in 2-4 presses.")]
     [SerializeField] private PaintingColumn _linkedColumn;
 
     [Header("Power")]
-    [Tooltip("Optional override. If not assigned, searched automatically via GetComponentInParent.")]
-    [SerializeField] private LoopPuzzlePowerCircuit _powerCircuit;
-
     [Tooltip("Power state source. If not assigned, searched automatically via GetComponentInParent. " +
              "Column stays locked until ALL spotlights are powered (the switch part of the puzzle is solved).")]
     [SerializeField] private LoopPuzzleController _puzzleController;
@@ -70,9 +68,6 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
 
     private void Start()
     {
-        if (_powerCircuit == null)
-            _powerCircuit = GetComponentInParent<LoopPuzzlePowerCircuit>();
-
         if (_puzzleController == null)
             _puzzleController = GetComponentInParent<LoopPuzzleController>();
 
@@ -83,6 +78,7 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
         }
         else
         {
+            _isLockedBySpotlights = false;
             Debug.LogWarning("[PaintingColumnTrigger] LoopPuzzleController not found in parents. Spotlight lock disabled.", this);
         }
 
@@ -97,6 +93,9 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
 
         if (_puzzleController != null)
             _puzzleController.OnAllSpotlightsPoweredChanged -= OnAllSpotlightsPoweredChanged;
+
+        if (_indicatorMaterial != null)
+            Destroy(_indicatorMaterial);
     }
 
     // ── Power ──────────────────────────────────────────────────────────────────
@@ -153,8 +152,12 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
 
     // ── IInteractable ──────────────────────────────────────────────────────────
 
-    /// <summary>Locks the button permanently. Called by LoopPuzzleController when the puzzle is solved.</summary>
+    /// <summary>Locks or unlocks the button. Called by LoopPuzzleController when the puzzle is solved or reset.</summary>
     public void SetLocked(bool locked) => _isLockedByPuzzle = locked;
+
+    /// <summary>True if pressing this button advances the given column.</summary>
+    public bool MovesColumn(PaintingColumn column) =>
+        column != null && (column == _primaryColumn || column == _linkedColumn);
 
     public void Interact()
     {
@@ -172,8 +175,8 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
         if (_pendingMoves > 0)
             SetGlow(true);
 
-        _primaryColumn?.AdvanceHeight();
-        _linkedColumn?.AdvanceHeight();
+        if (_primaryColumn != null) _primaryColumn.AdvanceHeight();
+        if (_linkedColumn  != null) _linkedColumn.AdvanceHeight();
     }
 
     public bool   IsPickable()      => false;
@@ -183,8 +186,7 @@ public class PaintingColumnTrigger : MonoBehaviour, IInteractable
     public string GetInteractText()
     {
         if (!enabled)                                        return Localization.Get(LocalizationKeys.InteractNoPower);
-        if (_isLockedByPuzzle || PaintingColumn.IsAnyMoving) return Localization.Get(LocalizationKeys.InteractLocked);
-        if (_isLockedBySpotlights)                           return Localization.Get(LocalizationKeys.InteractLocked);
+        if (IsBlocked)                                       return Localization.Get(LocalizationKeys.InteractLocked);
         if (_puzzleMode != null && !_puzzleMode.IsActive)    return Localization.Get(LocalizationKeys.InteractInspect);
         return Localization.Get(string.IsNullOrEmpty(_interactTextKey)
             ? LocalizationKeys.InteractPress
