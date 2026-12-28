@@ -5,7 +5,8 @@ using UnityEngine;
 /// Painting that can be straightened on interaction.
 /// On hover the interaction UI shows the configured crosshair icon and a localized hint
 /// ("Поправить картину"). On click the frame smoothly aligns and a hidden object
-/// (e.g. a key) drops from behind it and falls to the floor via physics.
+/// (e.g. a note) drops from behind it to a pre-placed floor point via a scripted,
+/// physics-free animation.
 /// </summary>
 public class PaintingInteraction : MonoBehaviour, IInteractable
 {
@@ -30,20 +31,30 @@ public class PaintingInteraction : MonoBehaviour, IInteractable
     [SerializeField] private float _straightenVolume = 1f;
 
     [Header("Hidden Object")]
-    [Tooltip("Prefab spawned behind the picture on interaction (e.g. a pickable key).")]
+    [Tooltip("Prefab spawned behind the picture on interaction (e.g. a pickable note).")]
     [SerializeField] private GameObject _hiddenObjectPrefab;
     [Tooltip("World-space spawn point placed behind the frame. Optional — falls back to a point behind the frame.")]
     [SerializeField] private Transform _spawnPoint;
     [Tooltip("Distance behind the frame used when no spawn point is assigned.")]
     [SerializeField] private float _spawnBehindDistance = 0.25f;
+    [Tooltip("Floor point where the hidden object lands. Optional — falls back to a point below the frame.")]
+    [SerializeField] private Transform _dropPoint;
+    [Tooltip("Seconds of the scripted drop animation.")]
+    [SerializeField] private float _dropDuration = 0.6f;
+    [Tooltip("Seconds of the settle animation after the drop.")]
+    [SerializeField] private float _settleDuration = 0.12f;
+    [Tooltip("Height above the drop point where the settle phase starts.")]
+    [SerializeField] private float _settleHeight = 0.05f;
 
     [Header("Events")]
     [SerializeField] private UnityEngine.Events.UnityEvent _onStraightened;
 
     private const float FrameOffsetClearance = 0.05f;
+    private const float DefaultDropDepth = 1.5f;
 
     private bool _straightened;
     private Coroutine _straightenRoutine;
+    private Coroutine _dropRoutine;
 
     /// <summary>Interaction is available only until the painting is straightened.</summary>
     public bool CanInteract() => !_straightened;
@@ -87,7 +98,46 @@ public class PaintingInteraction : MonoBehaviour, IInteractable
         // Spawn aligned with the spawn point so the object can be pre-oriented
         // (e.g. a note hanging vertically in the gap between painting and wall).
         Quaternion spawnRot = _spawnPoint != null ? _spawnPoint.rotation : Quaternion.identity;
-        Instantiate(_hiddenObjectPrefab, spawnPos, spawnRot);
+
+        Vector3 dropPos = _dropPoint != null
+            ? _dropPoint.position
+            : transform.position + Vector3.down * DefaultDropDepth;
+        Quaternion dropRot = _dropPoint != null ? _dropPoint.rotation : Quaternion.Euler(90f, 0f, 0f);
+
+        GameObject instance = Instantiate(_hiddenObjectPrefab, spawnPos, spawnRot);
+
+        // The drop is fully scripted — physics must not fight the animation.
+        Rigidbody body = instance.GetComponent<Rigidbody>();
+        if (body != null) Destroy(body);
+
+        if (_dropRoutine != null) StopCoroutine(_dropRoutine);
+        _dropRoutine = StartCoroutine(DropRoutine(instance, spawnPos, spawnRot, dropPos, dropRot));
+    }
+
+    /// <summary>Scripted fall: ease-in descent to the floor, then a short settle.</summary>
+    private IEnumerator DropRoutine(GameObject note, Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot)
+    {
+        Vector3 settlePos = toPos + Vector3.up * _settleHeight;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / _dropDuration)
+        {
+            float ease = t * t; // ease-in, как у свободного падения
+            note.transform.SetPositionAndRotation(
+                Vector3.Lerp(fromPos, settlePos, ease),
+                Quaternion.Slerp(fromRot, toRot, ease));
+            yield return null;
+        }
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / _settleDuration)
+        {
+            note.transform.SetPositionAndRotation(
+                Vector3.Lerp(settlePos, toPos, t),
+                Quaternion.Slerp(fromRot, toRot, 1f));
+            yield return null;
+        }
+
+        note.transform.SetPositionAndRotation(toPos, toRot);
+        _dropRoutine = null;
     }
 
     /// <summary>Returns the localized hover hint.</summary>
