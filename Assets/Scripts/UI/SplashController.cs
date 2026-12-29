@@ -49,6 +49,11 @@ public class SplashController : MonoBehaviour
     [Tooltip("EventSystem disabled while the splash plays (blocks keyboard/gamepad menu input). Re-enabled when the menu is revealed.")]
     [SerializeField] private EventSystem _eventSystem;
 
+    [Tooltip("Full-screen invisible raycast blocker covering the menu while the splash plays. " +
+             "Disabling/re-enabling the EventSystem makes InputSystemUIInputModule replay a mouse press " +
+             "made during the splash as a phantom click on a menu button — the blocker avoids that entirely.")]
+    [SerializeField] private GameObject _pointerBlocker;
+
     /// <summary>Raised when the splash background starts dissolving into the menu.</summary>
     public event System.Action SplashFinished;
 
@@ -73,13 +78,23 @@ public class SplashController : MonoBehaviour
             // the menu opens with the same dolly move as on first launch.
             if (_splashGroup != null) _splashGroup.alpha = 0f;
             if (_splashRoot != null) _splashRoot.SetActive(false);
+            if (_pointerBlocker != null) _pointerBlocker.SetActive(false);
             RaiseSplashFinished();
             return;
         }
 
-        // Menu keyboard/gamepad input stays dead until the menu is revealed;
-        // mouse clicks are already blocked by the splash background image.
-        if (_eventSystem != null) _eventSystem.enabled = false;
+        // Menu clicks stay blocked by the full-screen pointer blocker instead of
+        // disabling the EventSystem: re-enabling InputSystemUIInputModule can replay
+        // a mouse press made while it was disabled as a phantom click on a menu
+        // button (the classic "autoclick on menu after splash" bug).
+        // Keyboard/gamepad navigation stays dead because no object is selected
+        // and the menu buttons are raycast-blocked below the splash image.
+        if (_eventSystem != null)
+        {
+            _eventSystem.sendNavigationEvents = false;
+            _eventSystem.SetSelectedGameObject(null);
+        }
+        if (_pointerBlocker != null) _pointerBlocker.SetActive(true);
 
         _sequence = StartCoroutine(PlaySequence());
     }
@@ -123,8 +138,14 @@ public class SplashController : MonoBehaviour
 
         if (_splashRoot != null) _splashRoot.SetActive(false);
 
-        // The menu is revealed: restore keyboard/gamepad navigation and clicks.
-        if (_eventSystem != null) _eventSystem.enabled = true;
+        // The menu is revealed: restore navigation, drop any stale pointer state
+        // accumulated during the splash, then lift the click blocker.
+        if (_eventSystem != null)
+        {
+            _eventSystem.SetSelectedGameObject(null);
+            _eventSystem.sendNavigationEvents = true;
+        }
+        if (_pointerBlocker != null) _pointerBlocker.SetActive(false);
 
         RaiseSplashFinished();
         _splashPlayedThisSession = true;
