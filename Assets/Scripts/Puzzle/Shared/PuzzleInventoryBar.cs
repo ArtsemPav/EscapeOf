@@ -44,8 +44,8 @@ public class PuzzleInventoryBar : MonoBehaviour
     [Tooltip("Number of slots visible at once without scrolling.")]
     [SerializeField] private int visibleSlotCount = 5;
 
-    [Tooltip("Sound played when the dragged item is not accepted by the active puzzle handler or a slot swap fails.")]
-    [SerializeField] private AudioClip _wrongItemSound;
+    [Tooltip("Shared error sounds for puzzles. Assigned once here — every puzzle plays through this set.")]
+    [SerializeField] private ErrorSoundSet _errorSoundSet;
 
     [Tooltip("Width and height of each slot in pixels.")]
     [SerializeField] private float slotSize = 80f;
@@ -320,8 +320,8 @@ public class PuzzleInventoryBar : MonoBehaviour
         {
             slot?.SetDragVisual(dimmed: false);
 
-            if (_dragItem != null && _activeHandler != null)
-                AudioManager.Instance?.PlaySFX(_wrongItemSound);
+            if (_dragItem != null && _activeHandler != null && _errorSoundSet != null)
+                AudioManager.Instance?.PlaySFX(_errorSoundSet.wrongItemSound, _errorSoundSet.wrongItemVolume);
         }
 
         DragSourceSlotIndex = -1;
@@ -368,8 +368,8 @@ public class PuzzleInventoryBar : MonoBehaviour
 
         // No recipe match → swap slot positions.
         // Works even when the target slot is empty — effectively moves the item.
-        if (!InventorySystem.Instance.SwapSlots(source.SlotIndex, target.SlotIndex))
-            AudioManager.Instance?.PlaySFX(_wrongItemSound);
+        if (!InventorySystem.Instance.SwapSlots(source.SlotIndex, target.SlotIndex) && _errorSoundSet != null)
+            AudioManager.Instance?.PlaySFX(_errorSoundSet.wrongItemSound, _errorSoundSet.wrongItemVolume);
     }
 
     /// <summary>
