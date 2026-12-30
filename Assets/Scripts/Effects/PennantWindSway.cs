@@ -91,6 +91,7 @@ public class PennantWindSway : MonoBehaviour
     private void Update()
     {
         if (!_subscribed) TrySubscribe();
+        _playerInRoom = UpdateRoomTracking();
 
         float target = _playerInRoom ? 1f : 0f;
         float step = _fadeDuration > 0f ? Time.deltaTime / _fadeDuration : 1f;
@@ -182,5 +183,22 @@ public class PennantWindSway : MonoBehaviour
     private void HandleCurrentRoomChanged(string roomName)
     {
         _playerInRoom = _room != null && roomName == _room.gameObject.name;
+    }
+
+    // Event-driven room tracking alone is not enough: RoomVisibilityManager only raises
+    // CurrentRoomChanged when it recomputes visibility, and several of its code paths
+    // (last-trigger-exit gap tolerance, spawn reconcile) legitimately skip recomputation.
+    // The reported room name can therefore stay stale while the player walks between
+    // rooms, freezing the sway. Recompute the room from geometry every frame instead:
+    // containment of the player position in the owning room's bounds is the same test
+    // the manager itself uses, and a per-frame bounds check over one room is negligible.
+    private bool UpdateRoomTracking()
+    {
+        if (_room == null) return false;
+        var manager = RoomVisibilityManager.Instance;
+        if (manager == null) return false;
+        Vector3 playerPosition = manager.GetPlayerPosition();
+        if (playerPosition == Vector3.zero) return false;
+        return _room.ContainsPoint(playerPosition);
     }
 }
