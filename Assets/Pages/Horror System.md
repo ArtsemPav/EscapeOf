@@ -1,4 +1,4 @@
-<!-- version: 6 -->
+<!-- version: 8 -->
 
 Система хоррор-событий состоит из двух компонентов: `**HorrorSystem**` — singleton-координатор, и `**HorrorEvent**` — один хоррор-момент с настраиваемым триггером и эффектом. Смотри также [@ id="/Pages/Private/Code Locks.md" label="Code Locks"] — там описана интеграция с кодовым замком, и [@ id="/Pages/Private/Duck Horror Event.md" label="Duck Horror Event"] — полный разбор ивента с уткой в туалете (пример OnManual-цепочки).
 
@@ -474,7 +474,7 @@ GhostAgent (сцена, корень)         # двигающийся объе�
 | `Event_UVPentagram`  | — (свой скрипт)      | `CanTriggerZone` (банка корма)                     | Секвенция `UVPentagramSequence` | `CatHorror` (13 котов + свет) |
 | `Event_NurseryExit`  | `nursery_exit_scare` | `OnPuzzleSolved` (NurseryLock)                     | `AppearAndStay`                 | **null** — звонок телефона    |
 | `Event_DoorKnock`    | —                    | (в `/Env/HorrorTriggers/`)                         | —                               | **null**                      |
-| `Event_ComaFlashback` | — (свой скрипт)      | `OnItemPickup` (медальон «Лабиринт») + 30 с задержка   | Ивент комы (`ComaFlashbackEvent`) | **null** — эффект на камере   |
+| `Event_ComaFlashback` | `coma_flashback`     | `OnPuzzleSolved` (карт-ридер лаборатории)              | Ивент комы (`ComaFlashbackEvent`) | **null** — эффект на камере   |
 
 
 > У `Event_Mannequin` Target не назначен — эффект появления не сработает пока не назначить. `Event_EntityAppear` тоже требует настройки Target и звука. Все события с `_ownsBackgroundMusic = true` при срабатывании глушат фоновую музыку (таймаут-страховка 30 с) и восстанавливают её при деактивации.
@@ -659,11 +659,11 @@ Env/2ndFloor/Corridor2stF/Horror
 
 ## Ивент комы — Event_ComaFlashback
 
-Хоррор-момент после подбора медальона «Лабиринт»: игрок теряет управление на ~6 секунд, картинка «плывёт», звучит затихающее сердцебиение, глаза закрываются, и на вдохе игрок приходит в себя.
+Хоррор-момент через 5 секунд после того, как игрок открыл дверь лаборатории ID-картой: игрок теряет управление на ~6 секунд, картинка «плывёт», звучит затихающее сердцебиение, глаза закрываются, и на вдохе игрок приходит в себя.
 
 **Не обычный `HorrorEvent`** — пара компонентов на одном объекте `/HorrorSystem/Event_ComaFlashback`:
 
-- `HorrorEvent` — только триггер и задержка: `OnItemPickup` (`DataMedallionLabyrinth`), **Activation Delay** 30 с, **On Activated** → `ComaFlashbackEvent.Play()`. `Owns Background Music = false` — музыкой ивент управляет сам, чтобы не глушил её с момента подбора, а только с начала приступа.
+- `HorrorEvent` — только триггер и задержка: `OnPuzzleSolved`, **Puzzle To Watch** = `/Env/1stFloor/Laboratory/Puzzle/CardLock/cardLock`, **Activation Delay** 4 с, **On Activated** → `ComaFlashbackEvent.Play()`. От открытия двери до приступа выходит 5 с: 0.5 с до `SetSolved()` + 4 с задержки + 0.5 с `Delay After Control Returns`. `Owns Background Music = false` — музыку глушит сам `ComaFlashbackEvent`, и только с начала приступа.
 - `ComaFlashbackEvent` (`Assets/Scripts/Core/ComaFlashbackEvent.cs`) — вся секвенция.
 
 Скрипты эффекта: `ComaFlashbackEvent.cs` + `ComaVisionPass.cs` (`Assets/Scripts/Effects/`, полноэкранный URP-пасс на ScriptableRenderPass/Render Graph) + `Assets/Shaders/ComaVision.shader` (плавающие двойные изображения, смыкающиеся веки, белая вспышка).
@@ -673,7 +673,7 @@ Env/2ndFloor/Corridor2stF/Horror
 | Время      | Что происходит                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------ |
 | 0 с        | Игрок замирает (модальное состояние UI), музыка глушится, мир глохнет (low-pass)           |
-| 0.3–3.3 с  | Удары сердца: картинка пульсирует (`_beatTimes`)                                           |
+| 0.3–4.3 с  | Удары сердца: картинка пульсирует (`_beatTimes`)                                           |
 | 4.05–4.6 с | Глаза закрываются, голова опускается (`_flatlineTime`)                                     |
 | 4.9 с      | Вздох из дорожки: вспышка, глаза открываются (`_reviveTime`)                               |
 | 5.6 с      | Управление возвращается (`_releaseTime`), эффекты затухают ещё 1.5 с (`_afterglowSeconds`) |
@@ -687,6 +687,4 @@ Env/2ndFloor/Corridor2stF/Horror
 - **Sound:** `Heartbeat Clip` (вся дорожка целиком, играет один раз), пустые поля `Monitor Beep / Flatline / Drone / Revive Clip` просто пропускаются, `Muffled Cutoff Hz` (глухота мира на пике).
 - **Delay After Control Returns** — ивент ждёт, пока игрок не занят (загадка, инвентарь, записка).
 
-Музыка глушится через `MusicDirector.MuteForEvent()` / `RestoreAfterEvent()` самим `ComaFlashbackEvent`. Срабатывание триггера (подбор медальона) сохраняется `HorrorEvent` через сейв — событие не повторится после загрузки.
-
-**Отладка:** в Play Mode выбери `/HorrorSystem/Event_ComaFlashback` и в контекстном меню `ComaFlashbackEvent` нажми **Play Now (Play Mode)** — ивент начнётся без медальона и без 30-секундного ожидания.
+Музыка глушится через `MusicDirector.MuteForEvent()` / `RestoreAfterEvent()` самим `ComaFlashbackEvent`. Срабатывание сохраняется `HorrorEvent` через сейв (`horror_coma_flashback`) в момент решения замка — событие не повторится после загрузки. Если в сейве лаборатория уже открыта, а ивент ещё не срабатывал, он запустится вскоре после загрузки.

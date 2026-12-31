@@ -132,7 +132,6 @@ public class ComaFlashbackEvent : MonoBehaviour
     /// Starts the event as soon as the player is free. Ignored while it is already
     /// running or when the event is switched off. Wired to HorrorEvent.On Activated.
     /// </summary>
-    [ContextMenu("Play Now (Play Mode)")]
     public void Play()
     {
         if (!Application.isPlaying || !_eventEnabled || !isActiveAndEnabled || _routine != null)
